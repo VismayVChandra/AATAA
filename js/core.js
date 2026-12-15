@@ -144,6 +144,23 @@
     document.body.dataset.theme = opts.theme || '';
     document.body.dataset.mode = opts.mode || (ingame ? 'game' : 'app');
     A.setAccent(opts.accentId || (A.cur && A.cur.id) || '_');
+    var hb = A.$('#help'); if (hb) hb.hidden = !ingame;     // "?" button: rules, available inside every game
+    A.closeHelp();
+  };
+
+  /* ---------- in-game "How to play" sheet (doesn't touch the running game) ---------- */
+  A.closeHelp = function () { var s = A.$('#sheet'); if (s && s.parentNode) s.parentNode.removeChild(s); };
+  A.showHelp = function () {
+    var g = A.cur; if (!g || !g.rules) return;
+    A.closeHelp();
+    var d = document.createElement('div');
+    d.id = 'sheet'; d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'How to play ' + g.name);
+    d.innerHTML = '<div class="sheetcard card howto"><h3>' + g.emoji + ' How to play ' + A.esc(g.name) + '</h3>' +
+      '<ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol>' +
+      '<button class="btn primary" id="sheetok">Got it</button></div>';
+    d.addEventListener('click', function (e) { if (e.target === d) A.closeHelp(); });
+    document.body.appendChild(d);
+    A.$('#sheetok').onclick = A.closeHelp;
   };
 
   /* ---------- confetti (canvas, ~2s, respects reduced motion) ---------- */

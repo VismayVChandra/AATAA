@@ -13,6 +13,9 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
   (3/2/1 points per game, or tap an MVP) with a champion card at the end.
 - **Make it personal:** one inside joke per friend (“is most likely to…”) that appears in Most Likely To and Truth or Dare.
 - **No repeats:** prompts a phone has already shown come last (hashes only, stored in `localStorage`, key `aataa.mem`).
+- **Fair Truth or Dare:** the spin gives everyone a turn before anyone goes twice (a turn tally is shown), no prompt repeats until the whole
+  deck has been used, and the Done button unlocks after a few seconds so the answer is heard before anyone taps through.
+- **Rules anywhere:** the “?” button in the header shows How to play inside every game. Each lineup card has a 🔄 Swap button.
 - **Host voice:** the 🗣️ button reads prompts aloud using the browser's built-in speech. Tap a prompt card to hear it again.
 
 ## Font

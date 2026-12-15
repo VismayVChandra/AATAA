@@ -260,6 +260,22 @@
     "🎬 Director's cut: {p} re-enacts the last turn with extra drama.",
     "🌀 Spin the spinner: {p} gets to spin again, but must do both results.",
     "👑 {p} is the king/queen for 2 turns and can pick any Truth or Dare for anyone.",
-    "🧩 Group effort: everyone helps {p} tell one story, one sentence each."
+    "🧩 Group effort: everyone helps {p} tell one story, one sentence each.",
+    "🗣️ Rapid fire! The group asks {p} five yes/no questions, back to back. No pausing.",
+    "🎵 {p} hums a song. The group has 20 seconds to guess it. If nobody does, {p} gets a free skip.",
+    "📸 Strike a pose! {p} holds a dramatic pose until the next spin lands.",
+    "📖 Story time: {p} tells their most embarrassing school moment in 30 seconds, no names.",
+    "🍜 Best friend test: {p} says what the person on their right would order at a restaurant. They confirm.",
+    "🔮 Fortune teller: {p} predicts one funny thing that will happen to each person this year.",
+    "🧠 Spot the fib: {p} says three things about themselves. The group votes on which one is made up.",
+    "💡 {p} gives one genuinely good piece of advice to the person on their left.",
+    "🎙️ Ask the room: {p} asks everyone the same question, and everyone answers in one word.",
+    "👀 Staring contest! {p} picks a rival. First to blink or laugh does a mini dare.",
+    "🍿 Movie pitch: {p} pitches a film starring two people in this room. The group votes if it would be a hit.",
+    "🪞 Mirror, mirror: {p} copies every move of the person on their right for 15 seconds.",
+    "⚡ Speed round: the group shouts a letter and {p} names 5 things starting with it in 10 seconds.",
+    "🏅 {p} crowns someone in the room as the best at something silly, and gives a winner's speech about them.",
+    "🤝 Compliment battle: {p} and the person opposite take turns with compliments. First to pause or repeat does a mini dare.",
+    "🎬 {p} acts out their day so far in 15 seconds, no words. The group narrates."
   ]);
 })();

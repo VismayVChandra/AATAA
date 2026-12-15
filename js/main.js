@@ -185,7 +185,8 @@
         '<div class="row"><div class="gem">' + g.emoji + '</div><div><h2>' + A.esc(g.name) + '</h2><p class="mute small">' + A.esc(g.tagline) + '</p></div></div>' +
         '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div>' +
         '<p class="why"><b>' + A.esc(x.why) + '.</b> ' + A.esc(x.role.note) + '</p>' +
-        '<button class="btn primary" data-play="' + g.id + '">Let’s play</button></div></div>';
+        '<div class="pickbtns"><button class="btn primary" data-play="' + g.id + '">Let’s play</button>' +
+        '<button class="btn ghost swap" data-swap="' + i + '" aria-label="Swap ' + A.esc(g.name) + ' for another game">🔄 Swap</button></div></div></div>';
     }).join('');
 
     function gtile(g) {
@@ -227,6 +228,9 @@
           A.toast(on ? 'Added to favourites ♥' : 'Removed from favourites');
         },
         '[data-play]': function (e, el) { A.intro(A.games.filter(function (g) { return g.id === el.dataset.play; })[0]); },
+        '[data-swap]': function (e, el) {
+          if (A.swap(+el.dataset.swap)) { A.toast('Swapped 🔄'); A.showPicks(); } else A.toast('No other game fits this crowd');
+        },
         '#other': function () { A.newPicks(); },
         '#edit': function () { wizard(0); },
         '#invite': function () { A.invite(); }
@@ -390,6 +394,7 @@
     A.$('#snd').textContent = S.sound ? '🔊' : '🔇';
     A.unlockAudio();
   };
+  A.$('#help').onclick = function () { A.showHelp(); };
   // host voice: reads prompts aloud (hidden if the browser has no speech support)
   var vb = A.$('#voice');
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) vb.hidden = true;

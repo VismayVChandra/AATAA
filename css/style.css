@@ -369,6 +369,17 @@ input[type=text]{width:100%;padding:14px 16px;border-radius:16px;border:1px soli
   -webkit-user-select:text;user-select:text;transition:border-color .2s,box-shadow .2s}
 input[type=text]:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(255,77,141,.2)}
 input[type=text]::placeholder{color:var(--mute2)}
+.pickbtns{display:flex;gap:10px}
+.pickbtns .btn:first-child{flex:1}
+.pickbtns .btn.swap{width:auto;flex:none;padding:14px 16px;font-size:15px}
+.sheet{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(8,5,20,.74);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:screenIn .25s var(--ease) both}
+.sheetcard{max-width:420px;width:100%;display:flex;flex-direction:column;gap:16px;background:linear-gradient(180deg,#1d1546,#130e30);max-height:88vh;overflow:auto}
+.sheetcard h3{margin:0;font-size:19px}
+.tally{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:340px}
+.tl{display:flex;align-items:center;gap:5px;padding:5px 9px 5px 7px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:13px;color:var(--mute)}
+.tl i{font-style:normal;font-size:16px}
+.tl b{font-weight:800}
+.tl.due{border-color:var(--a1);color:var(--ink);box-shadow:0 0 0 1px var(--a1) inset}
 #voice.off{opacity:.45}
 #voice:not(.off){border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset,0 8px 20px -10px var(--teal)}
 
