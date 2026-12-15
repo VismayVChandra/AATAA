@@ -15,17 +15,6 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 - **No repeats:** prompts a phone has already shown come last (hashes only, stored in `localStorage`, key `aataa.mem`).
 - **Host voice:** the 🗣️ button reads prompts aloud using the browser's built-in speech. Tap a prompt card to hear it again.
 
-## Feedback
-
-Players can rate AATAA from 1 to 5, tick quick tags and write a note (“⭐ Rate AATAA” on the home screen and after every game).
-Nothing is sent until they tap Send, and only the rating, tags, note, last game played, group size, platform (iOS/Android/Other)
-and app version go out. No name, no account.
-
-- **Collecting it for free:** create a Google Form and fill in `AATAA.feedbackForm` in `data/config.js` (the steps are in that file).
-  Answers land in a Google Sheet. If the phone is offline, the note is queued and sent next time.
-- **Without a form:** the app hands the note to the phone's share sheet (WhatsApp, etc.) so the player can send it themselves.
-- A copy of the last 20 submissions stays in `localStorage` (`aataa.fb`).
-
 ## Font
 
 Text uses **Plus Jakarta Sans** (variable, Latin subset), bundled in `fonts/` so every phone shows the same look and it

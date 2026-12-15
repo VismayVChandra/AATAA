@@ -45,12 +45,10 @@
       '<button class="btn primary big glow" id="start" style="max-width:340px">AATAA shuru! →</button>' +
       (S.ready ? '<button class="btn ghost" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
       '<button class="link" id="install" hidden>⬇ Install the app</button>' +
-      '<button class="link" id="rate">⭐ Rate AATAA</button>' +
       '<div class="ticker"><div class="track">' + names + names + '</div></div></div>',
       {
         '#start': function () { A.jingle(); wizard(0); },
         '#again': function () { A.syncPlayers(); finish(); },
-        '#rate': function () { A.feedback.open('home'); },
         '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; A.$('#install').hidden = true; } }
       },
       { back: null, mode: 'home', title: 'AATAA' }
@@ -246,7 +244,7 @@
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div></div>' +
       '<div class="card howto"><h3>How to play</h3><ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
-      { '#start': function () { A.cur = g; A.lastGame = g.name; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); g.start(); } },
+      { '#start': function () { A.cur = g; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); g.start(); } },
       { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: g.name, accentId: g.id, mode: 'app' }
     );
   };
