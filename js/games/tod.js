@@ -5,7 +5,7 @@
   A.games.push({
     id: 'tod', name: 'Truth or Dare 2.0', emoji: '🎡',
     tagline: 'The classic, but the phone picks who and adds chaos twists.',
-    min: 2, max: 12, mins: [10, 30], tags: ['teasing', 'funny'], energy: 2,
+    min: 2, max: 12, mins: [10, 30], tags: ['teasing', 'funny', 'deep'], energy: 2,
     rules: [
       'Hit <b>Spin</b>. The phone picks who’s in the hot seat. Everyone gets a turn before anyone goes twice.',
       'They choose <b>Truth</b>, <b>Dare</b>, or roll the dice for a <b>Chaos</b> twist.',

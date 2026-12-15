@@ -1,4 +1,4 @@
-/* AATAA: home -> 4-step crowd wizard -> lineup -> how-to-play -> game */
+/* AATAA: home -> crowd wizard (people, who they are, age, vibe, time) -> lineup -> how-to-play -> game */
 (function () {
   'use strict';
   var A = window.AATAA, S = A.S;
@@ -6,12 +6,24 @@
   var VIBES = [
     ['funny', '😂', 'Funny', 'Laugh till it hurts'], ['brainy', '🧠', 'Brainy', 'Think hard, brag harder'],
     ['teasing', '😏', 'Teasing', 'Friendly roasting'], ['active', '🏃', 'Active', 'Get off the couch'],
-    ['sneaky', '🕵️', 'Sneaky', 'Lies, bluffs, secrets'], ['chill', '😌', 'Chill', 'Easy and relaxed']
+    ['sneaky', '🕵️', 'Sneaky', 'Lies, bluffs, secrets'], ['chill', '😌', 'Chill', 'Easy and relaxed'],
+    ['deep', '💬', 'Deep talk', 'Real stories. Open up a little']
   ];
   var AGES = [
     ['teen', '🎒', 'Teens', 'Keeps it clean'], ['young', '🎓', '18–25', 'College and early career'],
     ['adult', '💼', '25+', 'Grown-up banter'], ['mixed', '🌈', 'Mixed', 'Family-friendly for all']
   ];
+  // how well the people in the room know each other: changes the games we suggest and the prompts we ask
+  var WHO = [
+    ['friends', '🫂', 'Close friends', 'You know each other well. Teasing and honesty welcome'],
+    ['family', '👨‍👩‍👧', 'Family', 'All ages, warm and wholesome'],
+    ['strangers', '🤝', 'Just met', 'Ice-breakers. No inside jokes needed'],
+    ['colleagues', '💼', 'Colleagues', 'Fun and work-safe'],
+    ['kids', '🧒', 'Kids', 'Simple, silly and safe']
+  ];
+  var WHO_LABEL = { friends: 'friends', family: 'family', strangers: 'new faces', colleagues: 'colleagues', kids: 'kids' };
+  // setup steps; the age step is skipped for kids
+  function steps() { return S.who === 'kids' ? ['count', 'who', 'vibe', 'time'] : ['count', 'who', 'age', 'vibe', 'time']; }
   var TIMES = [
     [10, '⚡', 'Quick', '~10 min · a round or two'], [20, '🔥', 'Good while', '~20 min · a proper session'],
     [30, '🌙', 'All night', '30+ min · settle in']
@@ -58,8 +70,8 @@
 
   /* ---------------- wizard ---------------- */
   function prog(step) {
-    var s = '';
-    for (var i = 0; i < 4; i++) s += '<div class="seg' + (i <= step ? ' on' : '') + '"></div>';
+    var s = '', n = steps().length;
+    for (var i = 0; i < n; i++) s += '<div class="seg' + (i <= step ? ' on' : '') + '"></div>';
     return '<div class="prog">' + s + '</div>';
   }
   function tile(g, v, e, title, sub, on, one) {
@@ -72,10 +84,11 @@
 
   function wizard(step) {
     A.cur = null; A.syncPlayers();
-    var body = '', next = step < 3 ? 'Next →' : 'Find our games ✨';
+    var flow = steps(), key = flow[step], last = step >= flow.length - 1;
+    var body = '', next = last ? 'Find our games ✨' : 'Next →';
     var h = {};
 
-    if (step === 0) {
+    if (key === 'count') {
       body = '<div class="stagger"><h1 class="q">How many in <em>the squad?</em></h1>' +
         '<p class="mute">Everyone gets a nickname, so it’s easy to remember who’s who.</p>' +
         '<div class="count"><button class="rbtn" id="minus" aria-label="fewer">−</button><div class="bignum" id="cnt">' + S.count + '</div><button class="rbtn" id="plus" aria-label="more">+</button></div>' +
@@ -92,16 +105,26 @@
         A.$$('.chip[data-g="pack"]').forEach(function (c) { c.classList.toggle('on', c === el); });
         A.makePlayers(); draw(); A.save();
       };
-    } else if (step === 1) {
-      body = '<div class="stagger"><h1 class="q">Who’s <em>in the room?</em></h1><p class="mute">We’ll tune the prompts to your age group.</p>' +
+    } else if (key === 'who') {
+      body = '<div class="stagger"><h1 class="q">How do you <em>know each other?</em></h1><p class="mute">This changes the games we pick and how personal the questions get.</p>' +
+        '<div class="tiles one">' + WHO.map(function (w) { return tile('who', w[0], w[1], w[2], w[3], S.who === w[0], true); }).join('') + '</div></div>';
+      h['.tile'] = function (e, el) {
+        S.who = el.dataset.v; A.save();
+        A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
+        if (A.$$('.prog .seg').length !== steps().length) A.$('.prog').outerHTML = prog(step);   // kids skip the age step, so the bar changes length
+      };
+    } else if (key === 'age') {
+      body = '<div class="stagger"><h1 class="q">How <em>old</em> is the crowd?</h1><p class="mute">We’ll tune the prompts to your age group.</p>' +
         '<div class="tiles">' + AGES.map(function (a) { return tile('age', a[0], a[1], a[2], a[3], S.age === a[0]); }).join('') + '</div></div>';
       h['.tile'] = function (e, el) {
         S.age = el.dataset.v; A.save();
         A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
       };
-    } else if (step === 2) {
+    } else if (key === 'vibe') {
+      var canDeep = S.who === 'friends' || S.who === 'family';
+      if (!canDeep) S.vibes = S.vibes.filter(function (v) { return v !== 'deep'; });
       body = '<div class="stagger"><h1 class="q">What’s the <em>vibe?</em></h1><p class="mute">Pick any. Pick none and we’ll surprise you.</p>' +
-        '<div class="tiles">' + VIBES.map(function (v) { return tile('vibe', v[0], v[1], v[2], v[3], S.vibes.indexOf(v[0]) >= 0); }).join('') + '</div></div>';
+        '<div class="tiles">' + VIBES.filter(function (v) { return v[0] !== 'deep' || canDeep; }).map(function (v) { return tile('vibe', v[0], v[1], v[2], v[3], S.vibes.indexOf(v[0]) >= 0); }).join('') + '</div></div>';
       h['.tile'] = function (e, el) {
         var v = el.dataset.v, i = S.vibes.indexOf(v);
         if (i >= 0) S.vibes.splice(i, 1); else S.vibes.push(v);
@@ -115,11 +138,11 @@
         A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
       };
     }
-    h['#next'] = function () { if (step < 3) wizard(step + 1); else finish(); };
+    h['#next'] = function () { if (step < steps().length - 1) wizard(step + 1); else finish(); };
 
     A.render(prog(step) + body + '<div class="cta"><button class="btn primary big" id="next">' + next + '</button></div>', h,
       { back: function () { if (step) wizard(step - 1); else A.showHome(); }, mode: 'app', title: 'Your crowd' });
-    if (step === 0) draw();
+    if (key === 'count') draw();
 
     function step0(d) {
       S.count = Math.max(2, Math.min(12, S.count + d));
@@ -205,14 +228,14 @@
       '<button class="btn ghost" data-play="' + d.game.id + '">Play it with the twist</button></div>';
 
     A.render(
-      '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Tonight · ' + n + ' people</p>' +
+      '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Tonight · ' + n + ' ' + (WHO_LABEL[S.who] || 'people') + '</p>' +
       '<h1>Your <span class="grad">lineup</span></h1>' +
       '<p class="mute">Start gentle, build up, end loud. Or ignore us and play anything.</p></div>' +
       nightCard +
       daily +
       '<div class="lineup">' + cards + '</div>' +
       '<div class="stack"><button class="btn ghost" id="other">🔀 Shuffle the lineup</button>' +
-      '<button class="btn ghost" id="personal">✍️ Make it personal' + (personalCount ? ' · ' + personalCount + ' added' : '') + '</button>' +
+      (S.who === 'strangers' || S.who === 'kids' ? '' : '<button class="btn ghost" id="personal">✍️ Make it personal' + (personalCount ? ' · ' + personalCount + ' added' : '') + '</button>') +
       '<button class="btn ghost" id="edit">⚙️ Change the crowd</button>' +
       '<button class="btn ghost" id="invite">📲 Invite friends to AATAA</button></div>' +
       '<details class="all"><summary>Browse all games for ' + n + ' people</summary><div class="gamegrid">' + all + '</div></details>' +
@@ -235,7 +258,7 @@
         '#edit': function () { wizard(0); },
         '#invite': function () { A.invite(); }
       },
-      { back: function () { wizard(3); }, title: 'Tonight', mode: 'app' }
+      { back: function () { wizard(steps().length - 1); }, title: 'Tonight', mode: 'app' }
     );
   };
 

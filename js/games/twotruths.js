@@ -5,7 +5,7 @@
   A.games.push({
     id: 'twotruths', name: 'Two Truths & a Lie', emoji: '🤥',
     tagline: 'Say three things about yourself. One is a lie. Can they spot it?',
-    min: 3, max: 12, mins: [10, 30], tags: ['sneaky', 'teasing', 'chill'], energy: 2,
+    min: 3, max: 12, mins: [10, 30], tags: ['sneaky', 'teasing', 'chill', 'deep'], energy: 2,
     rules: [
       'The phone picks a storyteller. They say <b>three things about themselves</b> out loud: two true, one lie, in any order.',
       'Everyone else counts down and holds up <b>1, 2 or 3 fingers</b> for the statement they think is the lie.',

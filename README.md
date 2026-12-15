@@ -13,6 +13,9 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
   (3/2/1 points per game, or tap an MVP) with a champion card at the end.
 - **Make it personal:** one inside joke per friend (“is most likely to…”) that appears in Most Likely To and Truth or Dare.
 - **No repeats:** prompts a phone has already shown come last (hashes only, stored in `localStorage`, key `aataa.mem`).
+- **Who's in the room:** setup asks how the group knows each other (close friends, family, just met, colleagues, kids). That picks the games
+  (no “Rank your friends” for strangers, no Never Have I Ever for kids) and the prompts (ice-breakers for strangers, work-safe for colleagues).
+- **Deep talk:** an optional vibe for friends and family that puts the honest, open-up prompts (still mild) ahead of the light ones.
 - **Fair Truth or Dare:** the spin gives everyone a turn before anyone goes twice (a turn tally is shown), no prompt repeats until the whole
   deck has been used, and the Done button unlocks after a few seconds so the answer is heard before anyone taps through.
 - **Rules anywhere:** the “?” button in the header shows How to play inside every game. Each lineup card has a 🔄 Swap button.
@@ -63,6 +66,10 @@ A custom domain is optional and is the only possible cost.
 | Extra content for the base decks | `data/more.js` (add to the existing arrays) |
 
 Age tiers: a plain string is for everyone; `{ t: "text", m: 1 }` needs 18+, `m: 2` needs 25+.
+
+Audiences: `{ t: "text", a: ["friends", "family"] }` shows the prompt only to those groups (`friends`, `family`, `strangers`,
+`colleagues`, `kids`); add `d: 1` to mark it as Deep talk. Prompts written for a specific crowd live in `data/audience.js`.
+Would-you-rather items are `[optionA, optionB, minAge, audiences, deep]`.
 
 ## Adding a game
 

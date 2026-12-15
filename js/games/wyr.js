@@ -5,7 +5,7 @@
   A.games.push({
     id: 'wyr', name: 'Would You Rather', emoji: '⚖️',
     tagline: 'Impossible choices. Defend yours or be judged.',
-    min: 2, max: 12, mins: [5, 20], tags: ['funny', 'chill', 'brainy'], energy: 1,
+    min: 2, max: 12, mins: [5, 20], tags: ['funny', 'chill', 'brainy', 'deep'], energy: 1,
     rules: [
       'Two options appear. Read them out loud.',
       'On three, everyone shouts <b>A</b> (top) or <b>B</b> (bottom) at the same time.',
@@ -13,7 +13,8 @@
     ],
     start: function () {
       var rank = A.ageRank();
-      var deck = A.unseenFirst('wyr', A.data.wyr.filter(function (x) { return (x[2] || 0) <= rank; })), i = 0;
+      var deck = A.unseenFirst('wyr', A.data.wyr.filter(function (x) { return (x[2] || 0) <= rank && A.audOK(x[3]); })), i = 0;
+      deck = A.depthMix(deck, function (x) { return !!x[4]; });       // [a, b, minAge, audiences, deep]
 
       function show() {
         if (i >= deck.length) { deck = A.shuffle(deck); i = 0; }

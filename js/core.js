@@ -3,7 +3,7 @@
   'use strict';
   var A = window.AATAA = { games: [], data: {}, picks: null, seen: [], cleanups: [], cur: null };
 
-  A.S = { count: 5, pack: 'avengers', players: [], age: 'mixed', vibes: [], time: 20, sound: true };
+  A.S = { count: 5, pack: 'avengers', players: [], age: 'mixed', who: 'friends', vibes: [], time: 20, sound: true };
 
   /* ---------- tiny utils ---------- */
   A.$ = function (s, r) { return (r || document).querySelector(s); };
@@ -25,7 +25,7 @@
   A.save = function () {
     try {
       var S = A.S;
-      localStorage.setItem('aataa.prefs', JSON.stringify({ count: S.count, pack: S.pack, age: S.age, vibes: S.vibes, time: S.time, sound: S.sound, voice: !!S.voice, ready: !!S.ready, players: S.players }));
+      localStorage.setItem('aataa.prefs', JSON.stringify({ count: S.count, pack: S.pack, age: S.age, who: S.who, vibes: S.vibes, time: S.time, sound: S.sound, voice: !!S.voice, ready: !!S.ready, players: S.players }));
     } catch (e) {}
   };
   A.load = function () {
@@ -35,14 +35,34 @@
     } catch (e) {}
   };
 
-  /* ---------- age filtering: content items are strings or {t, m} where m = min age tier ---------- */
-  A.ageRank = function () { return { teen: 0, young: 1, adult: 2, mixed: 0 }[A.S.age] || 0; };
+  /* ---------- content filtering ----------
+     Items are plain strings (for everyone) or {t, m, a, d}:
+       m = minimum age tier (1 = 18+, 2 = 25+), a = audiences it is for (friends | family | strangers | colleagues | kids), d = 1 for "deep talk" */
+  A.aud = function () { return A.S.who || 'friends'; };
+  A.audOK = function (list) { return !list || list.indexOf(A.aud()) >= 0; };
+  A.ageRank = function () { return A.aud() === 'kids' ? 0 : ({ teen: 0, young: 1, adult: 2, mixed: 0 }[A.S.age] || 0); };
   A.txt = function (x) { return typeof x === 'string' ? x : x.t; };
-  A.ageOK = function (x) { return (typeof x === 'string' ? 0 : (x.m || 0)) <= A.ageRank(); };
+  A.ageOK = function (x) { return typeof x === 'string' ? true : ((x.m || 0) <= A.ageRank() && A.audOK(x.a)); };
+
+  // "Deep talk" vibe: only for people who know each other, mixes the open-up prompts in ahead of the light ones (2 deep : 1 light)
+  A.depthOn = function () { return A.S.vibes.indexOf('deep') >= 0 && (A.aud() === 'friends' || A.aud() === 'family'); };
+  A.depthMix = function (list, isDeep) {
+    if (!A.depthOn()) return list;
+    var deep = list.filter(isDeep), light = list.filter(function (x) { return !isDeep(x); }), out = [];
+    while (deep.length || light.length) {
+      if (deep.length) out.push(deep.shift());
+      if (deep.length) out.push(deep.shift());
+      if (light.length) out.push(light.shift());
+    }
+    return out;
+  };
+
   // `key` turns on no-repeat memory: prompts this phone hasn't shown yet come first
   A.deck = function (arr, key) {
-    var items = arr.filter(A.ageOK).map(A.txt);
-    return key ? A.unseenFirst(key, items) : A.shuffle(items);
+    var items = arr.filter(A.ageOK), deepSet = {};
+    items.forEach(function (x) { if (typeof x !== 'string' && x.d) deepSet[x.t] = 1; });
+    var texts = items.map(A.txt);
+    return A.depthMix(key ? A.unseenFirst(key, texts) : A.shuffle(texts), function (t) { return !!deepSet[t]; });
   };
 
   /* ---------- no-repeat memory (hashes only, localStorage) ---------- */

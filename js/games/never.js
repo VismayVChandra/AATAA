@@ -5,7 +5,7 @@
   A.games.push({
     id: 'never', name: 'Never Have I Ever', emoji: '🙊',
     tagline: 'Mild confessions only. The phone keeps the tally.',
-    min: 3, max: 12, mins: [8, 25], tags: ['chill', 'teasing', 'funny'], energy: 1,
+    min: 3, max: 12, mins: [8, 25], tags: ['chill', 'teasing', 'funny', 'deep'], energy: 1,
     rules: [
       'A statement appears: “Never have I ever…” Read it out loud.',
       'Everyone who <b>has</b> done it admits it. Tap their names.',

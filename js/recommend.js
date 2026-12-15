@@ -3,20 +3,33 @@
   'use strict';
   var A = window.AATAA;
 
-  var VIBE_LABEL = { funny: 'Funny', brainy: 'Brainy', teasing: 'Teasing', active: 'Active', sneaky: 'Sneaky', chill: 'Chill' };
+  var VIBE_LABEL = { funny: 'Funny', brainy: 'Brainy', teasing: 'Teasing', active: 'Active', sneaky: 'Sneaky', chill: 'Chill', deep: 'Deep talk' };
+
+  /* The crowd decides the games. BLOCK = never suggested. BONUS = nudges up or down (higher wins).
+     Games that lean on knowing each other (Most Likely To, Rank Your Friends) fade for strangers and colleagues. */
+  var BLOCK = { kids: ['never', 'rank', 'mystery'], strangers: ['rank'] };
+  var BONUS = {
+    friends: {},
+    family: { charades: 3, riddles: 2, wyr: 2, bomb: 2, reaction: 1, rank: -2, never: -3 },
+    strangers: { twotruths: 4, wyr: 2, riddles: 2, imposter: 2, charades: 2, mystery: 1, likely: -5, tod: -1 },
+    colleagues: { twotruths: 3, riddles: 2, imposter: 2, wyr: 2, charades: 2, bomb: 1, likely: -3, rank: -4, tod: -1, never: -2 },
+    kids: { riddles: 3, charades: 3, reaction: 3, bomb: 2, wyr: 2, imposter: 1, likely: -2 }
+  };
+  function allowed(g) { return (BLOCK[A.aud()] || []).indexOf(g.id) < 0; }
   A.vibeLabel = function (t) { return VIBE_LABEL[t] || t; };
 
   A.fits = function (g) {
     var n = A.S.players.length;
-    return n >= g.min && n <= g.max;
+    return n >= g.min && n <= g.max && allowed(g);
   };
 
   function score(g) {
     var vibes = A.S.vibes.length ? A.S.vibes : null;
     var match = vibes ? g.tags.filter(function (t) { return vibes.indexOf(t) >= 0; }).length * 3 : 1.5;
-    var s = match + Math.random() * 2 + (A.isFav(g.id) ? 2 : 0);
-    // Never Have I Ever's prompts are everyday, school-level confessions; adults found them childish as an opener
-    if (g.id === 'never' && A.ageRank() >= 1) s -= 4;
+    var s = match + Math.random() * 2 + (A.isFav(g.id) ? 2 : 0) + ((BONUS[A.aud()] || {})[g.id] || 0);
+    // Never Have I Ever's base prompts are everyday, school-level confessions; adults found them childish as an opener.
+    // (The grown-up "Deep talk" set fixes that, so it is only held back when that vibe is off.)
+    if (g.id === 'never' && A.ageRank() >= 1 && !A.depthOn()) s -= 4;
     return s;
   }
 
@@ -30,7 +43,7 @@
   A.swap = function (i) {
     var cur = A.picks && A.picks[i]; if (!cur) return false;
     var inUse = {}; A.picks.forEach(function (x) { inUse[x.g.id] = 1; });
-    var pool = A.games.filter(function (g) { return A.fits(g) && !inUse[g.id]; });
+    var pool = A.games.filter(function (g) { return A.fits(g) && allowed(g) && !inUse[g.id]; });
     var timed = pool.filter(function (g) { return g.mins[0] <= A.S.time; });
     if (timed.length) pool = timed;
     if (!pool.length) return false;
@@ -44,8 +57,9 @@
 
   A.recommend = function () {
     var S = A.S, vibes = S.vibes.length ? S.vibes : null;
-    var pool = A.games.filter(function (g) { return A.fits(g) && g.mins[0] <= S.time; });
-    if (!pool.length) pool = A.games.filter(A.fits);
+    var base = A.games.filter(function (g) { return allowed(g); });
+    var pool = base.filter(function (g) { return A.fits(g) && g.mins[0] <= S.time; });
+    if (!pool.length) pool = base.filter(A.fits);
 
     var scored = pool.map(function (g) { return { g: g, s: score(g) }; });
 
