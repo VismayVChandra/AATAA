@@ -420,9 +420,11 @@
       (inNight ? '<button class="btn primary big" id="home">Continue the night ▶</button>'
                : '<button class="btn primary big" id="again">' + (o.againLabel || 'Play again') + '</button>') +
       '<button class="btn ghost" id="share">📤 Share this result</button>' +
+      (inNight || (A.feedback && A.feedback.recent()) ? '' : '<button class="btn ghost" id="rate">⭐ Rate AATAA · tell us what you think</button>') +
       (inNight ? '' : '<button class="btn ghost" id="home">' + (o.homeLabel || 'Pick another game') + '</button>') + '</div></div>',
       {
         '#again': o.again,
+        '#rate': function () { A.feedback.open('picks'); },
         '#share': function () { A.shareCard(String(o.title).replace(/<[^>]+>/g, ''), o.emoji || '🏆', shareLines); },
         '#home': function () { if (o.home) o.home(); else A.showPicks(); }
       });
