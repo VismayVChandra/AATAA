@@ -3,7 +3,7 @@
   'use strict';
   var A = window.AATAA = { games: [], data: {}, picks: null, seen: [], cleanups: [], cur: null };
 
-  A.S = { count: 5, pack: 'avengers', players: [], age: 'mixed', who: 'friends', vibes: [], time: 20, sound: true };
+  A.S = { count: 5, pack: 'avengers', players: [], age: 'mixed', who: 'friends', vibes: [], time: 20, sound: true, lang: 'en' };
 
   /* ---------- tiny utils ---------- */
   A.$ = function (s, r) { return (r || document).querySelector(s); };
@@ -25,7 +25,7 @@
   A.save = function () {
     try {
       var S = A.S;
-      localStorage.setItem('aataa.prefs', JSON.stringify({ count: S.count, pack: S.pack, age: S.age, who: S.who, vibes: S.vibes, time: S.time, sound: S.sound, voice: !!S.voice, ready: !!S.ready, players: S.players }));
+      localStorage.setItem('aataa.prefs', JSON.stringify({ count: S.count, pack: S.pack, age: S.age, who: S.who, lang: S.lang, vibes: S.vibes, time: S.time, sound: S.sound, voice: !!S.voice, ready: !!S.ready, players: S.players }));
     } catch (e) {}
   };
   A.load = function () {
@@ -42,6 +42,27 @@
   A.audOK = function (list) { return !list || list.indexOf(A.aud()) >= 0; };
   A.ageRank = function () { return A.aud() === 'kids' ? 0 : ({ teen: 0, young: 1, adult: 2, mixed: 0 }[A.S.age] || 0); };
   A.txt = function (x) { return typeof x === 'string' ? x : x.t; };
+
+  /* ---------- language: English (default) or Hinglish (Hindi in English letters), chosen by the players ----------
+     Hinglish lives in data/hi-*.js as a map { "English prompt": "Hinglish prompt" }. Anything without an entry simply stays in English,
+     so the app is never half-empty. No-repeat memory always uses the English text, so switching language never resets it. */
+  A.lang = function () { return A.S.lang === 'hi' ? 'hi' : 'en'; };
+  A.tr = function (t) { return A.lang() === 'hi' && A.data.hi && A.data.hi[t] ? A.data.hi[t] : t; };
+  A.L = function (en, hi) { return A.lang() === 'hi' && hi ? hi : en; };          // for the odd inline label
+  var rev = null;
+  A.en = function (t) {                                                           // Hinglish text → its English original
+    if (!rev) { rev = {}; var m = A.data.hi || {}; Object.keys(m).forEach(function (k) { rev[m[k]] = k; }); }
+    return rev[t] || t;
+  };
+  A.setLang = function (l) { A.S.lang = l === 'hi' ? 'hi' : 'en'; A.save(); A.paintLang(); };
+  A.paintLang = function () {
+    var b = A.$('#lang'); if (!b) return;
+    b.textContent = A.lang() === 'hi' ? 'HI' : 'EN';
+    b.classList.toggle('on', A.lang() === 'hi');
+    b.setAttribute('aria-label', 'Language: ' + (A.lang() === 'hi' ? 'Hinglish' : 'English') + '. Tap to change');
+    A.$$('.chip[data-g="lang"]').forEach(function (c) { c.classList.toggle('on', c.dataset.v === A.lang()); });
+  };
+
   A.ageOK = function (x) { return typeof x === 'string' ? true : ((x.m || 0) <= A.ageRank() && A.audOK(x.a)); };
 
   // "Deep talk" vibe: only for people who know each other, mixes the open-up prompts in ahead of the light ones (2 deep : 1 light)
@@ -61,13 +82,14 @@
   A.deck = function (arr, key) {
     var items = arr.filter(A.ageOK), deepSet = {};
     items.forEach(function (x) { if (typeof x !== 'string' && x.d) deepSet[x.t] = 1; });
-    var texts = items.map(A.txt);
-    return A.depthMix(key ? A.unseenFirst(key, texts) : A.shuffle(texts), function (t) { return !!deepSet[t]; });
+    var texts = items.map(A.txt);                                    // English first: order, depth and memory all use it
+    var ordered = A.depthMix(key ? A.unseenFirst(key, texts) : A.shuffle(texts), function (t) { return !!deepSet[t]; });
+    return ordered.map(A.tr);                                         // then show it in the chosen language
   };
 
   /* ---------- no-repeat memory (hashes only, localStorage) ---------- */
   A.idOf = function (x) {
-    if (typeof x === 'string') return x;
+    if (typeof x === 'string') return A.en(x);
     if (Array.isArray(x)) return x[0] + '|' + x[1];
     return x.q || x.t || x.title || JSON.stringify(x);
   };
@@ -226,6 +248,8 @@
     document.body.dataset.mode = opts.mode || (ingame ? 'game' : 'app');
     A.setAccent(opts.accentId || (A.cur && A.cur.id) || '_');
     var hb = A.$('#pause'); if (hb) hb.hidden = !ingame;     // ⏸ button: pause + rules, available inside every game
+    var lb = A.$('#lang'); if (lb) lb.hidden = ingame;       // language can be changed anywhere except mid-game
+    A.paintLang();
     A.closePause(); A.closeDlg(); A.setPaused(false);
   };
 
@@ -352,8 +376,10 @@
   /* ---------- read-aloud host voice (browser speech, free and offline-capable) ---------- */
   A.pickVoice = function () {
     var vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-    return vs.filter(function (v) { return v.lang === 'en-IN'; })[0] ||
-           vs.filter(function (v) { return /^en/i.test(v.lang); })[0] || null;
+    var pick = function (re) { return vs.filter(function (v) { return re.test(v.lang.replace('_', '-')); })[0]; };
+    // Hinglish is Hindi written in English letters: an Indian voice reads it best
+    if (A.lang() === 'hi') return pick(/^hi-IN$/i) || pick(/^en-IN$/i) || pick(/^hi/i) || pick(/^en/i) || null;
+    return pick(/^en-IN$/i) || pick(/^en/i) || null;
   };
   A.say = function (text) {
     if (!A.S.voice || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
@@ -362,7 +388,7 @@
       var clean = String(text).replace(/<[^>]+>/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
       if (!clean) return;
       var u = new SpeechSynthesisUtterance(clean), v = A.pickVoice();
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'en-IN';
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = A.lang() === 'hi' ? 'hi-IN' : 'en-IN';
       u.rate = 1;
       speechSynthesis.speak(u);
     } catch (e) {}

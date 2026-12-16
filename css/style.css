@@ -370,6 +370,9 @@ input[type=text]{width:100%;padding:14px 16px;border-radius:16px;border:1px soli
 input[type=text]:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(255,77,141,.2)}
 input[type=text]::placeholder{color:var(--mute2)}
 button,.pchip,.tile,.chip{touch-action:manipulation}
+.iconbtn.txt{font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--mute)}
+.iconbtn.txt.on{color:#fff;border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset,0 8px 20px -10px var(--teal)}
+.langrow{align-items:center;justify-content:center;margin-top:2px}
 .duel,.pad{touch-action:none;-webkit-user-select:none;user-select:none}      /* two thumbs on the pads must never pinch-zoom the page */
 #upd{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:700;font-size:14px;color:#fff;cursor:pointer;
   background:linear-gradient(135deg,var(--a1),var(--a2));box-shadow:0 14px 30px -10px #000,0 0 0 1px rgba(255,255,255,.2) inset;animation:screenIn .35s var(--ease) both}

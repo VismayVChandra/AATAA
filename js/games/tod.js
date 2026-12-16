@@ -29,7 +29,7 @@
         if (d.i >= d.l.length) { d.l = make[kind](); d.i = 0; }
         var t = d.l[d.i++];
         A.mark(memKey[kind], t);
-        return t;
+        return A.tr(t);
       }
 
       // pick randomly among the people who have had the fewest turns, never the same person twice in a row
@@ -47,10 +47,10 @@
         var tally = total ? '<div class="tally" aria-label="Turns so far">' + players.map(function (p, i) {
           return '<span class="tl' + (turns[i] === min ? ' due' : '') + '" title="' + A.esc(p.name) + '"><i>' + p.emoji + '</i><b>' + turns[i] + '</b></span>';
         }).join('') + '</div>' : '';
-        A.render('<div class="center"><div class="bigav">🎡</div><h1>Who’s next?</h1>' +
-          '<p class="eyebrow">Round ' + round + ' · ' + due + ' still to go</p>' + tally +
-          '<p class="mute">Spin to pick the hot seat.</p>' +
-          '<button class="btn primary big" id="spin">Spin!</button></div>', { '#spin': spin });
+        A.render('<div class="center"><div class="bigav">🎡</div><h1>' + A.L('Who’s next?', 'Ab kiski baari?') + '</h1>' +
+          '<p class="eyebrow">' + A.L('Round ' + round + ' · ' + due + ' still to go', 'Round ' + round + ' · ' + due + ' ki baari baaki') + '</p>' + tally +
+          '<p class="mute">' + A.L('Spin to pick the hot seat.', 'Spin karo, hot seat pe kaun baithega?') + '</p>' +
+          '<button class="btn primary big" id="spin">' + A.L('Spin!', 'Spin karo!') + '</button></div>', { '#spin': spin });
       }
 
       function spin() {
@@ -71,13 +71,13 @@
 
       function chosen(p) {
         A.buzz(120); A.sfx('chime');
-        A.render('<div class="center"><p class="eyebrow">In the hot seat</p><div class="bigav">' + p.emoji + '</div><h1>' + A.esc(p.name) + '</h1>' +
-          '<p class="mute">Choose wisely…</p>' +
-          '<div class="stack"><button class="btn primary big" data-k="truth">🫣 Truth</button>' +
+        A.render('<div class="center"><p class="eyebrow">' + A.L('In the hot seat', 'Hot seat pe') + '</p><div class="bigav">' + p.emoji + '</div><h1>' + A.esc(p.name) + '</h1>' +
+          '<p class="mute">' + A.L('Choose wisely…', 'Soch samajh ke chuno…') + '</p>' +
+          '<div class="stack"><button class="btn primary big" data-k="truth">🫣 ' + A.L('Truth', 'Truth (sach)') + '</button>' +
           '<button class="btn danger big" data-k="dare">😈 Dare</button>' +
-          '<button class="btn ghost" data-k="chaos">🎲 Surprise me (chaos!)</button></div></div>',
+          '<button class="btn ghost" data-k="chaos">🎲 ' + A.L('Surprise me (chaos!)', 'Surprise karo (chaos!)') + '</button></div></div>',
           { '[data-k]': function (e, el) { card(p, el.dataset.k); } });
-        A.say(p.name + '. Truth, dare, or chaos?');
+        A.say(A.L(p.name + '. Truth, dare, or chaos?', p.name + '. Truth, dare, ya chaos?'));
       }
 
       // Done / forfeit stay locked for a few seconds so the answer is heard before anyone taps through
@@ -85,8 +85,8 @@
         var d = A.$('#done'), s = A.$('#skip'), left = secs;
         d.disabled = true; s.disabled = true;
         (function tick() {
-          if (left <= 0) { d.disabled = false; s.disabled = false; d.textContent = '✔ Done!'; return; }
-          d.textContent = '✔ Done in ' + left + '…';
+          if (left <= 0) { d.disabled = false; s.disabled = false; d.textContent = '✔ ' + A.L('Done!', 'Ho gaya!'); return; }
+          d.textContent = '✔ ' + A.L('Done in ', 'Ho gaya: ') + left + '…';
           left--; A.timeout(tick, 1000);
         })();
       }
@@ -96,16 +96,17 @@
         if (kind === 'truth') {
           if (p.fact && !factUsed[pi] && Math.random() < 0.5) {      // an inside joke from "Make it personal", once per person
             factUsed[pi] = 1;
-            text = 'Your friends say you’re most likely to ' + p.fact + '. True or false? Defend yourself!';
+            text = A.L('Your friends say you’re most likely to ' + p.fact + '. True or false? Defend yourself!',
+                       'Dosto ka kehna hai ki sabse zyada chance tumhara hai ki tum ' + p.fact + '. Sach ya jhooth? Apni safai do!');
           } else { text = draw('truth'); }
         } else if (kind === 'dare') { text = draw('dare'); }
         else { text = draw('chaos').replace(/\{p\}/g, p.name); }
         var label = { truth: 'Truth', dare: 'Dare', chaos: 'Chaos' }[kind];
-        A.render('<div class="center"><span class="kind ' + kind + '">' + label + ' for ' + A.esc(p.name) + '</span>' +
+        A.render('<div class="center"><span class="kind ' + kind + '">' + label + A.L(' for ', ' · ') + A.esc(p.name) + '</span>' +
           '<div class="prompt"><b>' + A.esc(text) + '</b></div>' +
-          '<div class="stack"><button class="btn good big" id="done" disabled>✔ Done in ' + wait + '…</button>' +
-          '<button class="btn ghost" id="skip" disabled>Can’t do it → forfeit</button></div>' +
-          '<p class="mute small">Do it out loud first. The buttons unlock in a moment.</p></div>',
+          '<div class="stack"><button class="btn good big" id="done" disabled>✔ ' + A.L('Done in ', 'Ho gaya: ') + wait + '…</button>' +
+          '<button class="btn ghost" id="skip" disabled>' + A.L('Can’t do it → forfeit', 'Nahi ho paya → forfeit') + '</button></div>' +
+          '<p class="mute small">' + A.L('Do it out loud first. The buttons unlock in a moment.', 'Pehle bol ke karo. Buttons thodi der mein khulenge.') + '</p></div>',
           { '#done': ready, '#skip': function () { forfeit(p); } });
         lock(wait);
         A.say(p.name + '. ' + text);

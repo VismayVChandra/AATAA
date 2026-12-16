@@ -17,7 +17,7 @@
   <div id="sum">Running…</div>
   <ul id="out"></ul>
 </div>
-<iframe id="app" src="../index.html" title="app under test"></iframe>
+<iframe id="app" title="app under test"></iframe>
 
 <script>
 (function () {
@@ -54,6 +54,18 @@
   function click(sel) { var e = typeof sel === 'string' ? q(sel) : sel; if (e) e.click(); return !!e; }
 
   frame.addEventListener('load', function () { setTimeout(run, 600); });
+
+  // browsers like to reuse old copies of files; fetch fresh ones first so the test always runs the code that is on disk
+  (async function boot() {
+    try {
+      var base = location.href.replace(/tests\/[^/]*$/, '');
+      var html = await (await fetch(base + 'index.html', { cache: 'reload' })).text();
+      var files = (html.match(/src="([^"]+\.js)"/g) || []).map(function (s) { return s.slice(5, -1); }).concat(['css/style.css']);
+      await Promise.all(files.map(function (f) { return fetch(base + f, { cache: 'reload' }); }));
+      if (navigator.serviceWorker) { var regs = await navigator.serviceWorker.getRegistrations(); regs.forEach(function (r) { r.unregister(); }); }
+    } catch (e) { /* offline or file://: run with whatever is there */ }
+    frame.src = '../index.html';
+  })();
 
   async function run() {
     try { await suite(); } catch (e) { check(false, 'The test itself crashed', e && e.message); }
@@ -262,6 +274,59 @@
     setCrowd('kids', 'adult', 5);
     var rude = A.deck(A.data.tod.truths).concat(A.deck(A.data.tod.dares)).filter(function (t) { return /crush|dating|date\b|boss|drunk|ex\b/i.test(t); });
     check(rude.length === 0, 'Kids never get grown-up prompts', rude[0]);
+
+    /* 11. Hinglish is a choice, not the default, and it works */
+    head('11. Hinglish option');
+    errors.length = 0; A.S.lang = 'en'; A.save(); A.showHome(); await sleep(40);
+    check(A.lang() === 'en', 'English is the default language');
+    check(!!q('#lang') && !q('#lang').hidden && q('#lang').textContent === 'EN', 'The header shows an EN/HI language switch');
+    var englishDeck = (setCrowd('friends', 'young', 5), A.deck(A.data.tod.truths));
+    check(englishDeck.every(function (t) { return !A.data.hi[t] || A.data.hi[t] !== t; }) && englishDeck.filter(function (t) { return /\b(kya|hai|tum|aur)\b/i.test(t); }).length === 0, 'In English mode no Hinglish text appears');
+    click('#lang'); await sleep(30);
+    check(A.lang() === 'hi' && q('#lang').textContent === 'HI', 'Tapping the switch turns Hinglish on');
+    check(JSON.parse(W.localStorage.getItem('aataa.prefs')).lang === 'hi', 'The language choice is remembered');
+    var hiTruths = A.deck(A.data.tod.truths);
+    var translated = hiTruths.filter(function (t) { return A.en(t) !== t; }).length;
+    check(translated / hiTruths.length > 0.95, 'Truth or Dare shows Hinglish prompts', Math.round(100 * translated / hiTruths.length) + '% translated');
+    // no-repeat memory must not care about the language
+    A.resetMemory(); var sample = hiTruths[0]; A.mark('truths', sample);
+    var memEn = A.memGet().truths[0]; A.S.lang = 'en'; var enText = A.en(sample); A.resetMemory(); A.mark('truths', enText);
+    check(A.memGet().truths[0] === memEn, 'Memory treats a prompt the same in English and Hinglish');
+    A.S.lang = 'hi';
+    var hiGames = ['tod', 'never', 'likely', 'rank', 'wyr'];
+    for (var hg = 0; hg < hiGames.length; hg++) {
+      ['friends', 'strangers', 'kids'].forEach(function () {});
+      for (var hw = 0; hw < 3; hw++) {
+        var hwho = ['friends', 'strangers', 'kids'][hw]; setCrowd(hwho, 'young', 5); A.S.lang = 'hi';
+        var hgame = A.games.filter(function (x) { return x.id === hiGames[hg]; })[0];
+        if (!A.fits(hgame)) continue;
+        errors.length = 0; A.cur = hgame; hgame.start(); await sleep(30);
+        for (var hk = 0; hk < 3; hk++) { var hb = q('.screen .btn.primary:not(:disabled)'); if (!hb) break; hb.click(); await sleep(30); }
+        var ht = screenText(), htag = hgame.id + ' · ' + hwho + ' · Hinglish';
+        check(ht.trim().length > 5 && !BADTEXT.test(ht), htag + ': screen is fine', (ht.match(BADTEXT) || [])[0]);
+        check(errors.length === 0, htag + ': no script errors', errors.join(' | '));
+        A.cleanup(); A.cur = null;
+      }
+    }
+    // full Truth or Dare run in Hinglish, fair turns preserved
+    setCrowd('friends', 'young', 4); A.S.lang = 'hi'; fast(true); A.resetMemory();
+    A.cur = tod; tod.start(); var hhot = {}, hiSeen = 0, hiTotal = 0;
+    for (var hs = 0; hs < 12; hs++) {
+      await sleep(15); click('#spin');
+      for (var hw2 = 0; hw2 < 300 && !q('[data-k]'); hw2++) await sleep(8);
+      var hwho2 = q('h1').innerText; hhot[hwho2] = (hhot[hwho2] || 0) + 1;
+      click('[data-k="' + ['truth', 'dare', 'chaos'][hs % 3] + '"]'); await sleep(10);
+      var shown = q('.prompt b').innerText; hiTotal++; if (A.en(shown) !== shown || /\b(karo|karega|dega|bolega|mein|baari|sab|aur|wo|ek|hai|tum|ko)\b/i.test(shown)) hiSeen++;   // chaos lines have a player's name swapped in, so also look for Hindi words
+      for (var hw3 = 0; hw3 < 400 && q('#done') && q('#done').disabled; hw3++) await sleep(8);
+      click('#done');
+    }
+    fast(false);
+    check(Object.keys(hhot).length === 4 && Object.keys(hhot).every(function (k) { return hhot[k] === 3; }), 'Hinglish Truth or Dare still gives every player exactly 3 turns in 12 spins', JSON.stringify(hhot));
+    check(hiSeen >= 11, 'Hinglish Truth or Dare shows Hinglish prompts on screen', hiSeen + ' of ' + hiTotal);
+    check(errors.length === 0, 'No script errors in Hinglish Truth or Dare', errors.join(' | '));
+    // switching back works and the choice persists
+    A.S.lang = 'en'; A.save(); A.cur = null; A.showHome(); await sleep(30);
+    check(q('#lang').textContent === 'EN', 'Switching back to English works');
 
     check(errors.length === 0, 'No script errors anywhere in the run', errors.join(' | '));
   }

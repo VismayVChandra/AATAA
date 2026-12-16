@@ -97,6 +97,7 @@
         '<div class="count"><button class="rbtn" id="minus" aria-label="fewer">−</button><div class="bignum" id="cnt">' + S.count + '</div><button class="rbtn" id="plus" aria-label="more">+</button></div>' +
         '<div class="bubbles" id="plist"></div>' +
         '<p class="mute small" style="text-align:center">Tap a bubble to rename it, or <button class="link" id="names">type everyone’s real names</button></p>' +
+        '<div class="packs langrow"><span class="mute small">🌐 Prompts in</span>' + A.chip('lang', 'en', 'English', A.lang() === 'en') + A.chip('lang', 'hi', 'Hinglish', A.lang() === 'hi') + '</div>' +
         '<div class="packs">' + Object.keys(A.data.packs).map(function (k) {
           var p = A.data.packs[k]; return A.chip('pack', k, p.icon + ' ' + p.label, S.pack === k);
         }).join('') + '<button class="chip" id="shuf">🔀 Shuffle</button></div></div>';
@@ -104,7 +105,8 @@
       h['#plus'] = function () { step0(1); };
       h['#shuf'] = function () { A.makePlayers(); draw(); };
       h['#names'] = function () { A.showNames(); };
-      h['.chip[data-g]'] = function (e, el) {
+      h['.chip[data-g="lang"]'] = function (e, el) { A.setLang(el.dataset.v); };
+      h['.chip[data-g="pack"]'] = function (e, el) {
         S.pack = el.dataset.v;
         A.$$('.chip[data-g="pack"]').forEach(function (c) { c.classList.toggle('on', c === el); });
         A.makePlayers(); draw(); A.save();
@@ -484,6 +486,10 @@
     A.unlockAudio();
   };
   A.$('#pause').onclick = function () { A.showPause(); };
+  A.$('#lang').onclick = function () {
+    A.setLang(A.lang() === 'hi' ? 'en' : 'hi');
+    A.toast(A.lang() === 'hi' ? '🇮🇳 Hinglish on' : 'English on');
+  };
   // host voice: reads prompts aloud (hidden if the browser has no speech support)
   var vb = A.$('#voice');
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) vb.hidden = true;

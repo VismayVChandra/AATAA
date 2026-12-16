@@ -21,7 +21,7 @@
         var q = deck[i];
         A.mark('wyr', q);
         A.render('<div class="center"><p class="eyebrow">Would you rather… #' + (i + 1) + '</p>' +
-          '<div class="opt a">' + A.esc(q[0]) + '</div><div class="or">OR</div><div class="opt b">' + A.esc(q[1]) + '</div>' +
+          '<div class="opt a">' + A.esc(A.tr(q[0])) + '</div><div class="or">' + A.L('OR', 'YA') + '</div><div class="opt b">' + A.esc(A.tr(q[1])) + '</div>' +
           '<p class="mute small">On three, shout A (top) or B (bottom) together. 1… 2… 3!</p>' +
           '<div id="defend"></div>' +
           '<div class="stack"><button class="btn ghost" id="def">🎤 Minority defends (20s)</button>' +
@@ -30,7 +30,7 @@
             '#next': function () { i++; show(); },
             '#def': function (e, el) { el.disabled = true; defend(); }
           });
-        A.say('Would you rather ' + q[0] + '. Or. ' + q[1]);
+        A.say(A.L('Would you rather ' + q[0] + '. Or. ' + q[1], 'Tum kya chunoge: ' + A.tr(q[0]) + '. Ya. ' + A.tr(q[1])));
       }
       function defend() {
         var n = 20, box = A.$('#defend');

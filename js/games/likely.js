@@ -28,12 +28,12 @@
         var cur = deck[i];
         if (cur.who == null) A.mark('likely', cur.t);
         A.render('<div class="center"><p class="eyebrow">Round ' + (i + 1) + '</p>' +
-          '<div class="prompt"><small>Who is most likely to…</small><b>' + A.esc(cur.t) + '</b></div>' +
+          '<div class="prompt"><small>' + A.L('Who is most likely to…', 'Sabse zyada chance kiska hai ki wo…') + '</small><b>' + A.esc(cur.t) + '</b></div>' +
           '<button class="btn primary big" id="go">3 · 2 · 1 → POINT!</button>' +
           '<div class="row2"><button class="btn ghost" id="skipq">⏭ Skip this one</button>' +
           '<button class="btn ghost" id="end">Finish &amp; see crowns</button></div></div>',
           { '#go': count, '#end': end, '#skipq': function () { deck.splice(i, 1); prompt(); } });
-        A.say('Who is most likely to ' + cur.t);
+        A.say(A.L('Who is most likely to ' + cur.t, 'Sabse zyada chance kiska hai ki wo ' + cur.t));
       }
       function count() {
         A.render('<div class="center"><div class="cd" id="cd">3</div><p class="mute">Decide who you’re pointing at…</p></div>');
@@ -43,7 +43,7 @@
         var cur = deck[i];
         A.buzz(200);
         A.render('<div class="center"><div class="point">👉 POINT!</div>' +
-          (cur.who != null ? '<p class="mute">😏 Plot twist: this one’s about <b>' + A.esc(players[cur.who].name) + '</b>!</p>' : '') +
+          (cur.who != null ? '<p class="mute">😏 ' + A.L('Plot twist: this one’s about <b>' + A.esc(players[cur.who].name) + '</b>!', 'Plot twist: ye <b>' + A.esc(players[cur.who].name) + '</b> ke baare mein hai!') + '</p>' : '') +
           '<p class="mute">Who got the most fingers? Tap to crown them.</p>' +
           '<div class="pgrid">' + A.pchips(players) + '</div>' +
           '<button class="btn ghost" id="skip">Nobody / tie → next</button></div>',

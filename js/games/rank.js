@@ -20,7 +20,7 @@
         if (i >= deck.length) return end();
         A.mark('rank', deck[i]);
         A.render('<div class="center"><p class="eyebrow">Round ' + (i + 1) + '</p>' +
-          '<div class="prompt"><small>Rank everyone. #1 is…</small><b>' + A.esc(deck[i]) + '</b></div>' +
+          '<div class="prompt"><small>' + A.L('Rank everyone. #1 is…', 'Sabko rank karo. #1 hai…') + '</small><b>' + A.esc(deck[i]) + '</b></div>' +
           '<p class="mute">Argue first. Then lock in a ranking together.</p>' +
           '<button class="btn primary big" id="go">We’ve decided — rank them</button>' +
           '<div class="row2"><button class="btn ghost" id="skipq">⏭ Skip this one</button>' +

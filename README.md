@@ -16,6 +16,9 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 - **Who's in the room:** setup asks how the group knows each other (close friends, family, just met, colleagues, kids). That picks the games
   (no “Rank your friends” for strangers, no Never Have I Ever for kids) and the prompts (ice-breakers for strangers, work-safe for colleagues).
 - **Deep talk:** an optional vibe for friends and family that puts the honest, open-up prompts (still mild) ahead of the light ones.
+- **Hinglish (optional):** English is the default. The `EN`/`HI` switch in the header (and a choice on the first setup screen) turns on Hinglish, which
+  is Hindi written in English letters, for Truth or Dare, Would You Rather, Most Likely To, Never Have I Ever and Rank Your Friends. The choice is
+  remembered. Games without Hinglish yet stay in English, and so does any prompt that has no translation. The host voice prefers an Indian voice.
 - **Fair Truth or Dare:** the spin gives everyone a turn before anyone goes twice (a turn tally is shown), no prompt repeats until the whole
   deck has been used, and the Done button unlocks after a few seconds so the answer is heard before anyone taps through.
 - **Pause anywhere:** the ⏸ button in the header stops every timer (bomb fuse, charades clock, duel) and shows the rules. Timers run on the
@@ -89,6 +92,10 @@ lists what broke. Your saved preferences are backed up and restored.
 | Two Truths & a Lie topic nudges | `data/twotruths.js` |
 | "AATAA of the day" twists | `data/daily.js` |
 | Extra content for the base decks | `data/more.js` (add to the existing arrays) |
+
+Hinglish: `data/hi-tod.js` and `data/hi-games.js` hold a map of `"English prompt": "Hinglish prompt"`. To translate a new prompt, add its exact
+English text as the key. `node tests/check.js` flags translations whose English prompt no longer exists. Hinglish prompts should avoid
+gender-specific verbs where they can (use "jaaye" rather than "jayega").
 
 Age tiers: a plain string is for everyone; `{ t: "text", m: 1 }` needs 18+, `m: 2` needs 25+.
 

@@ -20,7 +20,7 @@
         A.mark('never', deck[i]);
         A.render('<div class="center" style="justify-content:flex-start"><p class="eyebrow">Statement ' + (i + 1) + '</p>' +
           '<div class="prompt"><small>Never have I ever…</small><b>' + A.esc(deck[i]) + '</b></div>' +
-          '<p class="mute">Tap everyone who <b>HAS</b> done it:</p>' +
+          '<p class="mute">' + A.L('Tap everyone who <b>HAS</b> done it:', 'Jisne ye <b>KIYA HAI</b> unpe tap karo:') + '</p>' +
           '<div class="pgrid">' + A.pchips(players) + '</div>' +
           '<button class="btn primary big" id="next">Next ▶</button>' +
           '<div class="row2"><button class="btn ghost" id="skipq">⏭ Skip this one</button>' +

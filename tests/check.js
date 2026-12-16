@@ -109,6 +109,36 @@ Object.keys(D.packs || {}).forEach(function (k) {
   ok(new Set(names).size === names.length, 'nickname pack "' + k + '" has duplicate names');
 });
 
+/* Hinglish: every translation belongs to a real English prompt, nothing collides, and coverage stays high */
+(function () {
+  var H = D.hi || {}, keys = Object.keys(H);
+  ok(keys.length > 500, 'Hinglish map looks empty (' + keys.length + ' entries)');
+  var english = {};
+  function addAll(arr) { (arr || []).forEach(function (x) { if (Array.isArray(x)) { english[x[0]] = 1; english[x[1]] = 1; } else english[text(x)] = 1; }); }
+  [D.tod.truths, D.tod.dares, D.tod.chaos, D.never, D.likely, D.rank, D.wyr].forEach(addAll);
+  var rev = {};
+  keys.forEach(function (k) {
+    var v = H[k];
+    ok(english[k], 'Hinglish has a translation for a prompt that does not exist (typo or deleted?): "' + k.slice(0, 70) + '"');
+    ok(typeof v === 'string' && v.trim().length > 1, 'Hinglish translation is empty for: "' + k.slice(0, 60) + '"');
+    ok(!rev[v], 'Two English prompts share one Hinglish text (memory would confuse them): "' + String(v).slice(0, 60) + '"');
+    rev[v] = k;
+    warn(v !== k, 'Hinglish entry is identical to English: "' + k.slice(0, 60) + '"');
+    ok((k.match(/\{p\}/g) || []).length === (String(v).match(/\{p\}/g) || []).length, 'Hinglish changed the {p} player slot in: "' + k.slice(0, 60) + '"');
+    ok(!/undefined|\[object|NaN/.test(v), 'Hinglish text has junk: "' + v + '"');
+    warn(String(v).length <= 190, 'Hinglish text is very long (' + String(v).length + '): "' + String(v).slice(0, 60) + '…"');
+  });
+  function coverage(name, arr, min) {
+    var all = [], n = 0;
+    (arr || []).forEach(function (x) { if (Array.isArray(x)) { all.push(x[0], x[1]); } else all.push(text(x)); });
+    all.forEach(function (t) { if (H[t]) n++; });
+    var pct = all.length ? Math.round(100 * n / all.length) : 0;
+    ok(pct >= min, 'Hinglish covers only ' + pct + '% of ' + name + ' (needs ' + min + '%)');
+  }
+  coverage('truths', D.tod.truths, 95); coverage('dares', D.tod.dares, 95); coverage('chaos', D.tod.chaos, 95);
+  coverage('never', D.never, 95); coverage('likely', D.likely, 95); coverage('rank', D.rank, 95); coverage('wyr', D.wyr, 95);
+})();
+
 /* every audience must be able to play with a full-size deck of the prompt games */
 AUD.forEach(function (aud) {
   function pool(arr, age) {
