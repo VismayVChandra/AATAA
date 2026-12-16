@@ -54,6 +54,7 @@ dataFiles.forEach(function (f) { try { vm.runInContext(read(f), ctx, { filename:
 var D = box.AATAA.data;
 
 var AUD = ['friends', 'family', 'strangers', 'colleagues', 'kids'];
+var OCCS = ['hostel', 'roadtrip', 'team', 'wedding', 'festival', 'party'];
 function text(x) { return typeof x === 'string' ? x : Array.isArray(x) ? x[0] + ' | ' + x[1] : x.t || x.q || x.title; }
 function checkDeck(name, arr, o) {
   o = o || {};
@@ -72,8 +73,10 @@ function checkDeck(name, arr, o) {
     if (x && typeof x === 'object' && !Array.isArray(x)) {
       ok(x.m === undefined || x.m === 1 || x.m === 2, name + ' has a bad age tier (m) on "' + t + '"');
       (x.a || []).forEach(function (a) { ok(AUD.indexOf(a) >= 0, name + ' has an unknown audience "' + a + '" on "' + t + '"'); });
+      (x.o || []).forEach(function (o) { ok(OCCS.indexOf(o) >= 0, name + ' has an unknown occasion "' + o + '" on "' + t + '"'); });
     }
     if (Array.isArray(x)) {
+      (x[5] || []).forEach(function (o) { ok(OCCS.indexOf(o) >= 0, name + ' has an unknown occasion "' + o + '" on "' + t + '"'); });
       ok(x.length >= 2 && x[0] && x[1], name + ' has a broken pair: ' + JSON.stringify(x));
       (x[3] || []).forEach(function (a) { ok(AUD.indexOf(a) >= 0, name + ' has an unknown audience "' + a + '" on "' + t + '"'); });
     }
@@ -103,6 +106,29 @@ checkDeck('forbidden', D.forbidden, { min: 40 });
   });
 });
 checkDeck('drawwords', (D.drawwords || []).map(function (w) { return { t: w }; }), { min: 50 });
+
+/* occasion packs: every occasion needs prompts in each prompt game, and themed cards for the two newer games */
+var occList = box.AATAA.occasions || [];
+ok(occList.length === OCCS.length + 1 && occList[0].id === 'any', 'The occasion list should start with "any" and have ' + OCCS.length + ' themed occasions');
+occList.forEach(function (o) { ok(o.id && o.emoji && o.label && o.sub && Array.isArray(o.who) && o.who.length, 'Occasion "' + o.id + '" is missing a field'); });
+OCCS.forEach(function (oc) {
+  function count(arr) { return (arr || []).filter(function (x) { return x && typeof x === 'object' && !Array.isArray(x) ? (x.o || []).indexOf(oc) >= 0 : Array.isArray(x) ? (x[5] || []).indexOf(oc) >= 0 : false; }).length; }
+  ok(count(D.tod.truths) >= 4, 'Occasion ' + oc + ' has fewer than 4 themed truths');
+  ok(count(D.tod.dares) >= 3, 'Occasion ' + oc + ' has fewer than 3 themed dares');
+  ok(count(D.never) >= 4, 'Occasion ' + oc + ' has fewer than 4 themed Never Have I Ever');
+  ok(count(D.wyr) >= 3, 'Occasion ' + oc + ' has fewer than 3 themed Would You Rather');
+  ok(count(D.likely) >= 3, 'Occasion ' + oc + ' has fewer than 3 themed Most Likely To');
+  ok(((D.forbiddenOcc || {})[oc] || []).length >= 3, 'Occasion ' + oc + ' has fewer than 3 themed Don\'t Say It cards');
+  ok(((D.drawOcc || {})[oc] || []).length >= 4, 'Occasion ' + oc + ' has fewer than 4 themed Draw & Pass words');
+  var allowedWho = (occList.filter(function (o) { return o.id === oc; })[0] || { who: [] }).who;
+  ok(allowedWho.length >= 2, 'Occasion ' + oc + ' is offered to too few kinds of crowd');
+  ((D.forbiddenOcc || {})[oc] || []).forEach(function (c) {
+    ok(Array.isArray(c.x) && c.x.length === 4 && new Set(c.x.map(function (b) { return b.toLowerCase(); })).size === 4, 'Themed Don\'t Say It card needs 4 different banned words: ' + c.t);
+    (c.x || []).forEach(function (b) { ok(b.toLowerCase() !== c.t.toLowerCase() && c.t.toLowerCase().indexOf(b.toLowerCase()) < 0, 'Themed card bans part of its own word ("' + b + '" on ' + c.t + ')'); });
+  });
+});
+/* themed prompts must never leak into the plain "any" occasion: every item with o: must name a real occasion */
+['truths', 'dares'].forEach(function (k) { (D.tod[k] || []).forEach(function (x) { if (x && x.o) ok(x.o.length > 0, 'Empty occasion list on ' + text(x)); }); });
 Object.keys(D.words || {}).forEach(function (k) {
   ok(D.words[k].label && D.words[k].emoji, 'word category "' + k + '" needs a label and emoji');
   ok((D.words[k].pairs || []).length >= 8, 'word category "' + k + '" has too few pairs');

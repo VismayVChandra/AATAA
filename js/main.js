@@ -23,7 +23,13 @@
   ];
   var WHO_LABEL = { friends: 'friends', family: 'family', strangers: 'new faces', colleagues: 'colleagues', kids: 'kids' };
   // setup steps; the age step is skipped for kids
-  function steps() { return S.who === 'kids' ? ['count', 'who', 'vibe', 'time'] : ['count', 'who', 'age', 'vibe', 'time']; }
+  function steps() { return S.who === 'kids' ? ['count', 'who', 'occ', 'vibe', 'time'] : ['count', 'who', 'occ', 'age', 'vibe', 'time']; }
+  // occasions that make sense for the chosen crowd (a hostel night for kids, say, does not)
+  function occFor(who) { return A.occasions.filter(function (o) { return o.who.indexOf(who) >= 0; }); }
+  function occLabel() {
+    var o = A.occasions.filter(function (x) { return x.id === S.occ; })[0];
+    return o && o.id !== 'any' ? o.emoji + ' ' + o.label : '';
+  }
   var TIMES = [
     [10, '⚡', 'Quick', '~10 min · a round or two'], [20, '🔥', 'Good while', '~20 min · a proper session'],
     [30, '🌙', 'All night', '30+ min · settle in']
@@ -118,6 +124,15 @@
         S.who = el.dataset.v; A.save();
         A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
         if (A.$$('.prog .seg').length !== steps().length) A.$('.prog').outerHTML = prog(step);   // kids skip the age step, so the bar changes length
+      };
+    } else if (key === 'occ') {
+      var occs = occFor(S.who);
+      if (!occs.some(function (o) { return o.id === S.occ; })) S.occ = 'any';
+      body = '<div class="stagger"><h1 class="q">What’s the <em>occasion?</em></h1><p class="mute">Optional. We’ll bring prompts and games made for that kind of night.</p>' +
+        '<div class="tiles one">' + occs.map(function (o) { return tile('occ', o.id, o.emoji, o.label, o.sub, S.occ === o.id, true); }).join('') + '</div></div>';
+      h['.tile'] = function (e, el) {
+        S.occ = el.dataset.v; A.save();
+        A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
       };
     } else if (key === 'age') {
       body = '<div class="stagger"><h1 class="q">How <em>old</em> is the crowd?</h1><p class="mute">We’ll tune the prompts to your age group.</p>' +
@@ -235,7 +250,7 @@
       '<button class="btn ghost" data-play="' + d.game.id + '">Play it with the twist</button></div>';
 
     A.render(
-      '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Tonight · ' + n + ' ' + (WHO_LABEL[S.who] || 'people') + '</p>' +
+      '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Tonight · ' + n + ' ' + (WHO_LABEL[S.who] || 'people') + (occLabel() ? ' · ' + A.esc(occLabel()) : '') + '</p>' +
       '<h1>Your <span class="grad">lineup</span></h1>' +
       '<p class="mute">Start gentle, build up, end loud. Or ignore us and play anything.</p></div>' +
       nightCard +

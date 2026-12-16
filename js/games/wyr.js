@@ -13,8 +13,9 @@
     ],
     start: function () {
       var rank = A.ageRank();
-      var deck = A.unseenFirst('wyr', A.data.wyr.filter(function (x) { return (x[2] || 0) <= rank && A.audOK(x[3]); })), i = 0;
-      deck = A.depthMix(deck, function (x) { return !!x[4]; });       // [a, b, minAge, audiences, deep]
+      var deck = A.unseenFirst('wyr', A.data.wyr.filter(function (x) { return (x[2] || 0) <= rank && A.audOK(x[3]) && A.occOK(x[5]); })), i = 0;
+      deck = A.depthMix(deck, function (x) { return !!x[4]; });       // [a, b, minAge, audiences, deep, occasions]
+      deck = A.occMix(deck, function (x) { return !!x[5]; });
 
       function show() {
         if (i >= deck.length) { deck = A.shuffle(deck); i = 0; }

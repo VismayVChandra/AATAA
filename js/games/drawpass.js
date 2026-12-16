@@ -17,7 +17,8 @@
     start: function () {
       var players = A.S.players, n = players.length;
       var opts = { secs: 45 };
-      var words = A.unseenFirst('drawwords', A.data.drawwords), wi = 0;
+      var themedW = (A.data.drawOcc || {})[A.occ()] || [];
+      var words = A.occMix(A.unseenFirst('drawwords', A.data.drawwords.concat(themedW)), function (w) { return themedW.indexOf(w) >= 0; }), wi = 0;
 
       function setup() {
         A.render('<div class="center left"><p class="eyebrow">Draw &amp; Pass</p>' +

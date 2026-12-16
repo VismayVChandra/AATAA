@@ -14,7 +14,8 @@
     start: function () {
       var players = A.S.players, n = players.length;
       var opts = { secs: 60 };
-      var cards = A.unseenFirst('forbidden', A.data.forbidden), ci = 0;
+      var themed = (A.data.forbiddenOcc || {})[A.occ()] || [];            // cards written for the picked occasion come up early
+      var cards = A.occMix(A.unseenFirst('forbidden', A.data.forbidden.concat(themed)), function (c) { return themed.indexOf(c) >= 0; }), ci = 0;
       var scores, turn;
 
       function nextCard() {

@@ -162,7 +162,12 @@
       var t = tiles.filter(function (x) { return x.innerText.indexOf(tileText) >= 0; })[0];
       check(!!t, who + ': the "' + tileText + '" option exists'); if (t) t.click();
       var segs = W.document.querySelectorAll('.prog .seg').length;
-      check(segs === (who === 'kids' ? 4 : 5), who + ': progress bar has the right number of steps', 'got ' + segs);
+      check(segs === (who === 'kids' ? 5 : 6), who + ': progress bar has the right number of steps', 'got ' + segs);
+      click('#next'); await sleep(40);
+      // occasion step: "Just hanging out" is preselected so one tap skips it, and it only offers occasions that suit this crowd
+      var occTiles = [].map.call(W.document.querySelectorAll('.tile'), function (x) { return x.innerText; });
+      check(/occasion/i.test(q('h1').innerText) && /Just hanging out/.test(occTiles[0]) && !!q('.tile.on'), who + ': the occasion step is skippable with "Just hanging out" selected');
+      check(who !== 'kids' || !occTiles.some(function (x) { return /Hostel|Team outing/.test(x); }), who + ': kids are not offered hostel or team-outing occasions');
       click('#next'); await sleep(40);
       if (who !== 'kids') { click('#next'); await sleep(40); }          // age step
       click('#next'); await sleep(40);                                     // vibe step
@@ -327,6 +332,47 @@
     // switching back works and the choice persists
     A.S.lang = 'en'; A.save(); A.cur = null; A.showHome(); await sleep(30);
     check(q('#lang').textContent === 'EN', 'Switching back to English works');
+
+    /* 11b. occasion packs: themed prompts show up for their occasion only, and early */
+    head('11b. Occasion packs');
+    A.S.lang = 'en';
+    var OCC_IDS = ['hostel', 'roadtrip', 'team', 'wedding', 'festival', 'party'];
+    var ocWho = { hostel: 'friends', roadtrip: 'friends', team: 'colleagues', wedding: 'family', festival: 'family', party: 'friends' };
+    OCC_IDS.forEach(function (oc) {
+      var themedTruths = A.data.tod.truths.filter(function (x) { return x.o && x.o.indexOf(oc) >= 0; }).map(function (x) { return x.t; });
+      var themedNever = A.data.never.filter(function (x) { return x.o && x.o.indexOf(oc) >= 0; }).map(function (x) { return x.t; });
+      setCrowd(ocWho[oc], 'young', 5); A.S.occ = 'any'; A.resetMemory();
+      check(A.deck(A.data.tod.truths).filter(function (t) { return themedTruths.indexOf(t) >= 0; }).length === 0, oc + ': themed truths stay hidden when no occasion is picked');
+      A.S.occ = oc; A.resetMemory();
+      var first = A.deck(A.data.tod.truths, 'truths').slice(0, 12);
+      var hits = first.filter(function (t) { return themedTruths.indexOf(t) >= 0; }).length;
+      check(hits >= 3, oc + ': at least 3 themed truths show up in the first 12', hits + ' found');
+      var nv = A.deck(A.data.never, 'never').slice(0, 15).filter(function (t) { return themedNever.indexOf(t) >= 0; }).length;
+      check(nv >= 3, oc + ': themed Never Have I Ever statements show up early', nv + ' in the first 15');
+      // other occasions' prompts never leak in
+      var others = A.data.tod.truths.filter(function (x) { return x.o && x.o.indexOf(oc) < 0; }).map(function (x) { return x.t; });
+      check(A.deck(A.data.tod.truths).filter(function (t) { return others.indexOf(t) >= 0; }).length === 0, oc + ': prompts from other occasions never appear');
+      // themed cards for the newer games
+      var fcards = (A.data.forbiddenOcc[oc] || []).map(function (c) { return c.t; });
+      A.resetMemory(); var fg = A.games.filter(function (x) { return x.id === 'forbidden'; })[0]; A.cur = fg; errors.length = 0; fg.start();
+      check(errors.length === 0, oc + ': Don\'t Say It starts with this occasion', errors.join(' | '));
+      A.cleanup(); A.cur = null;
+      // lineups: a road trip has no table, so the duel (needs a table) and acting charades must be rare
+      if (oc === 'roadtrip') {
+        var dueled = 0; for (var rt = 0; rt < 200; rt++) { A.seen = []; A.S.time = 30; if (A.recommend().some(function (p) { return p.g.id === 'reaction'; })) dueled++; }
+        check(dueled <= 20, 'Road trip lineups rarely include the Reaction Duel', dueled + ' of 200');
+      }
+      if (oc === 'team') {
+        var spicy = 0; for (var tm = 0; tm < 200; tm++) { A.seen = []; if (A.recommend().some(function (p) { return p.g.id === 'never'; })) spicy++; }
+        check(spicy <= 60, 'Team outing lineups rarely open with Never Have I Ever', spicy + ' of 200');
+      }
+    });
+    A.S.occ = 'any';
+    // a full game with an occasion in Hinglish too (themed items have Hinglish)
+    setCrowd('friends', 'young', 4); A.S.occ = 'party'; A.S.lang = 'hi'; A.resetMemory();
+    var hiThemed = A.deck(A.data.tod.truths, 'truths').slice(0, 12).filter(function (t) { return A.en(t) !== t && /karo|kaunsa|tum|hai/i.test(t); }).length;
+    check(hiThemed >= 10, 'Hinglish works with occasion packs', hiThemed + ' of 12 in Hinglish');
+    A.S.lang = 'en'; A.S.occ = 'any';
 
     /* 12. the two newer games, played all the way through */
     head('12. Don\'t Say It and Draw & Pass');

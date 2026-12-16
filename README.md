@@ -15,6 +15,10 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 - **No repeats:** prompts a phone has already shown come last (hashes only, stored in `localStorage`, key `aataa.mem`).
 - **14 games**, including **Don't Say It** (describe the word without the 4 banned ones, friends shout BUZZ if you slip) and **Draw & Pass**
   (a drawing version of telephone: draw, guess, draw, guess, then a reveal of how the word changed along the way).
+- **Occasion packs:** an optional setup step (hostel night, road trip, team outing, wedding and functions, festival night, house party; the
+  default is "Just hanging out"). It nudges which games are suggested (a road trip avoids games that need a table), mixes prompts written for
+  that night into Truth or Dare, Never Have I Ever, Would You Rather and Most Likely To (with Hinglish), and adds themed cards to Don't Say It
+  and Draw & Pass. Only occasions that suit the crowd are offered (no hostel night for kids).
 - **Who's in the room:** setup asks how the group knows each other (close friends, family, just met, colleagues, kids). That picks the games
   (no “Rank your friends” for strangers, no Never Have I Ever for kids) and the prompts (ice-breakers for strangers, work-safe for colleagues).
 - **Deep talk:** an optional vibe for friends and family that puts the honest, open-up prompts (still mild) ahead of the light ones.
@@ -102,6 +106,10 @@ English text as the key. `node tests/check.js` flags translations whose English 
 gender-specific verbs where they can (use "jaaye" rather than "jayega").
 
 Age tiers: a plain string is for everyone; `{ t: "text", m: 1 }` needs 18+, `m: 2` needs 25+.
+
+Occasions: add `o: ["roadtrip"]` to an item to make it appear only on that occasion (ids: `hostel`, `roadtrip`, `team`, `wedding`, `festival`, `party`).
+Themed prompts live in `data/occasions.js` with their Hinglish next to them; the list of occasions and which crowds they suit is at the top of that
+file. Would-you-rather items take a sixth entry for occasions.
 
 Audiences: `{ t: "text", a: ["friends", "family"] }` shows the prompt only to those groups (`friends`, `family`, `strangers`,
 `colleagues`, `kids`); add `d: 1` to mark it as Deep talk. Prompts written for a specific crowd live in `data/audience.js`.

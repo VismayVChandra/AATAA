@@ -3,7 +3,7 @@
   'use strict';
   var A = window.AATAA = { games: [], data: {}, picks: null, seen: [], cleanups: [], cur: null };
 
-  A.S = { count: 5, pack: 'avengers', players: [], age: 'mixed', who: 'friends', vibes: [], time: 20, sound: true, lang: 'en' };
+  A.S = { count: 5, pack: 'avengers', players: [], age: 'mixed', who: 'friends', occ: 'any', vibes: [], time: 20, sound: true, lang: 'en' };
 
   /* ---------- tiny utils ---------- */
   A.$ = function (s, r) { return (r || document).querySelector(s); };
@@ -25,7 +25,7 @@
   A.save = function () {
     try {
       var S = A.S;
-      localStorage.setItem('aataa.prefs', JSON.stringify({ count: S.count, pack: S.pack, age: S.age, who: S.who, lang: S.lang, vibes: S.vibes, time: S.time, sound: S.sound, voice: !!S.voice, ready: !!S.ready, players: S.players }));
+      localStorage.setItem('aataa.prefs', JSON.stringify({ count: S.count, pack: S.pack, age: S.age, who: S.who, occ: S.occ, lang: S.lang, vibes: S.vibes, time: S.time, sound: S.sound, voice: !!S.voice, ready: !!S.ready, players: S.players }));
     } catch (e) {}
   };
   A.load = function () {
@@ -63,7 +63,22 @@
     A.$$('.chip[data-g="lang"]').forEach(function (c) { c.classList.toggle('on', c.dataset.v === A.lang()); });
   };
 
-  A.ageOK = function (x) { return typeof x === 'string' ? true : ((x.m || 0) <= A.ageRank() && A.audOK(x.a)); };
+  /* Occasions: any | hostel | roadtrip | team | wedding | festival | party.
+     An item with `o: [...]` is themed: it only appears when one of those occasions is picked, and is mixed in near the front. */
+  A.occ = function () { return A.S.occ || 'any'; };
+  A.occOK = function (list) { return !list || list.indexOf(A.occ()) >= 0; };
+  A.occMix = function (list, isThemed) {
+    if (A.occ() === 'any') return list;
+    var th = list.filter(isThemed), rest = list.filter(function (x) { return !isThemed(x); }), out = [];
+    while (th.length || rest.length) {
+      if (th.length) out.push(th.shift());
+      if (rest.length) out.push(rest.shift());
+      if (rest.length) out.push(rest.shift());
+    }
+    return out;
+  };
+
+  A.ageOK = function (x) { return typeof x === 'string' ? true : ((x.m || 0) <= A.ageRank() && A.audOK(x.a) && A.occOK(x.o)); };
 
   // "Deep talk" vibe: only for people who know each other, mixes the open-up prompts in ahead of the light ones (2 deep : 1 light)
   A.depthOn = function () { return A.S.vibes.indexOf('deep') >= 0 && (A.aud() === 'friends' || A.aud() === 'family'); };
@@ -80,10 +95,11 @@
 
   // `key` turns on no-repeat memory: prompts this phone hasn't shown yet come first
   A.deck = function (arr, key) {
-    var items = arr.filter(A.ageOK), deepSet = {};
-    items.forEach(function (x) { if (typeof x !== 'string' && x.d) deepSet[x.t] = 1; });
+    var items = arr.filter(A.ageOK), deepSet = {}, themeSet = {};
+    items.forEach(function (x) { if (typeof x !== 'string') { if (x.d) deepSet[x.t] = 1; if (x.o) themeSet[x.t] = 1; } });
     var texts = items.map(A.txt);                                    // English first: order, depth and memory all use it
     var ordered = A.depthMix(key ? A.unseenFirst(key, texts) : A.shuffle(texts), function (t) { return !!deepSet[t]; });
+    ordered = A.occMix(ordered, function (t) { return !!themeSet[t]; });
     return ordered.map(A.tr);                                         // then show it in the chosen language
   };
 

@@ -15,6 +15,16 @@
     colleagues: { twotruths: 3, riddles: 2, imposter: 2, wyr: 2, charades: 2, bomb: 1, likely: -3, rank: -4, tod: -1, never: -2, forbidden: 3, drawpass: 3 },
     kids: { riddles: 3, charades: 3, reaction: 3, bomb: 2, wyr: 2, imposter: 1, likely: -2, drawpass: 4, forbidden: 2 }
   };
+  /* The occasion nudges games too: a road trip has no table for a duel, a team outing wants work-safe icebreakers. */
+  var OCC_BONUS = {
+    any: {},
+    hostel: { tod: 3, never: 3, imposter: 3, likely: 2, bomb: 2, twotruths: 2, rank: 1, reaction: -2 },
+    roadtrip: { riddles: 3, wyr: 3, forbidden: 3, mystery: 3, likely: 2, twotruths: 2, never: 1, reaction: -8, charades: -5, drawpass: -2 },
+    team: { forbidden: 3, drawpass: 3, twotruths: 3, riddles: 2, wyr: 2, charades: 2, imposter: 2, tod: -2, never: -3, rank: -3 },
+    wedding: { charades: 4, forbidden: 3, wyr: 2, twotruths: 2, riddles: 2, bomb: 2, drawpass: 1, tod: -1, never: -2 },
+    festival: { charades: 3, riddles: 3, forbidden: 2, drawpass: 2, wyr: 2, bomb: 1, likely: 1 },
+    party: { charades: 3, bomb: 3, tod: 3, reaction: 2, likely: 2, forbidden: 2, never: 1, riddles: -2, mystery: -3 }
+  };
   function allowed(g) { return (BLOCK[A.aud()] || []).indexOf(g.id) < 0; }
   A.vibeLabel = function (t) { return VIBE_LABEL[t] || t; };
 
@@ -26,7 +36,7 @@
   function score(g) {
     var vibes = A.S.vibes.length ? A.S.vibes : null;
     var match = vibes ? g.tags.filter(function (t) { return vibes.indexOf(t) >= 0; }).length * 3 : 1.5;
-    var s = match + Math.random() * 2 + (A.isFav(g.id) ? 2 : 0) + ((BONUS[A.aud()] || {})[g.id] || 0);
+    var s = match + Math.random() * 2 + (A.isFav(g.id) ? 2 : 0) + ((BONUS[A.aud()] || {})[g.id] || 0) + ((OCC_BONUS[A.occ()] || {})[g.id] || 0);
     // Never Have I Ever's base prompts are everyday, school-level confessions; adults found them childish as an opener.
     // (The grown-up "Deep talk" set fixes that, so it is only held back when that vibe is off.)
     if (g.id === 'never' && A.ageRank() >= 1 && !A.depthOn()) s -= 4;
