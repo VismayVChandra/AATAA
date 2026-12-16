@@ -116,16 +116,77 @@
   };
 
   /* ---------- timers/listeners that die when the screen changes ---------- */
-  A.interval = function (fn, ms) { var id = setInterval(fn, ms); A.cleanups.push(function () { clearInterval(id); }); return id; };
-  A.timeout = function (fn, ms) { var id = setTimeout(fn, ms); A.cleanups.push(function () { clearTimeout(id); }); return id; };
+  // Everything below is pause-aware: while A.paused, intervals skip, timeouts wait, and A.now() stands still.
+  A.paused = false; A.pausedAt = 0; A.pausedTotal = 0; A.timerActive = false;
+  A.now = function () { var t = performance.now(); return t - A.pausedTotal - (A.paused ? t - A.pausedAt : 0); };
+  A.setPaused = function (on) {
+    if (on === A.paused) return;
+    if (on) { A.paused = true; A.pausedAt = performance.now(); }
+    else { A.pausedTotal += performance.now() - A.pausedAt; A.paused = false; }
+  };
+  A.interval = function (fn, ms) {
+    var id = setInterval(function () { if (!A.paused) fn(); }, ms);
+    A.cleanups.push(function () { clearInterval(id); }); return id;
+  };
+  A.timeout = function (fn, ms) {
+    var id;
+    function fire() { if (A.paused) { id = setTimeout(fire, 150); return; } fn(); }
+    id = setTimeout(fire, ms);
+    A.cleanups.push(function () { clearTimeout(id); }); return id;
+  };
+  // countdown on the real clock (never drifts, even if the phone throttles the page); onTick(secondsLeft) fires when the number changes
+  A.clock = function (secs, onTick, onEnd) {
+    var end = A.now() + secs * 1000, last = -1, over = false;
+    A.timerActive = true;
+    var id = setInterval(function () {
+      var left = Math.max(0, Math.ceil((end - A.now()) / 1000));
+      if (left !== last) { last = left; onTick(left); }
+      if (left <= 0 && !over) { over = true; clearInterval(id); if (onEnd) onEnd(); }
+    }, 200);
+    A.cleanups.push(function () { clearInterval(id); });
+  };
   A.onCleanup = function (fn) { A.cleanups.push(fn); };
   A.cleanup = function () {
-    var c = A.cleanups; A.cleanups = [];
+    var c = A.cleanups; A.cleanups = []; A.timerActive = false;
     c.forEach(function (f) { try { f(); } catch (e) {} });
   };
 
+  /* ---------- in-app dialogs (replace the browser's confirm/prompt pop-ups) ---------- */
+  A.closeDlg = function () {
+    var d = A.$('#dlg'); if (!d) return;
+    if (d._autoPaused) A.setPaused(false);
+    d.parentNode.removeChild(d);
+  };
+  // o: { title, text, input (initial value → shows a text box), ok, cancel, danger, pause, onOk(value) }
+  A.dialog = function (o) {
+    A.closeDlg();
+    var d = document.createElement('div');
+    d.id = 'dlg'; d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = '<div class="sheetcard card"><h3>' + A.esc(o.title) + '</h3>' +
+      (o.text ? '<p class="mute">' + A.esc(o.text) + '</p>' : '') +
+      (o.input !== undefined ? '<input type="text" id="dlgin" maxlength="' + (o.max || 40) + '" value="' + A.esc(o.input) + '">' : '') +
+      '<div class="row2"><button class="btn ghost" id="dlgno">' + A.esc(o.cancel || 'Cancel') + '</button>' +
+      '<button class="btn ' + (o.danger ? 'danger' : 'primary') + '" id="dlgok">' + A.esc(o.ok || 'OK') + '</button></div></div>';
+    if (o.pause && !A.paused) { A.setPaused(true); d._autoPaused = true; }
+    document.body.appendChild(d);
+    function yes() {
+      var v = o.input !== undefined ? A.$('#dlgin').value : null;
+      A.closeDlg(); if (o.onOk) o.onOk(v);
+    }
+    A.$('#dlgok').onclick = yes;
+    A.$('#dlgno').onclick = A.closeDlg;
+    d.addEventListener('click', function (e) { if (e.target === d) A.closeDlg(); });
+    d.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') A.closeDlg(); else if (e.key === 'Enter' && o.input !== undefined) { e.preventDefault(); yes(); }
+    });
+    var inp = A.$('#dlgin'); if (inp) { inp.focus(); inp.select(); } else A.$('#dlgok').focus();
+  };
+
   /* ---------- the one render function every screen uses ---------- */
-  A.leave = function () { if (confirm('Leave this game?')) A.showPicks(); };
+  A.leave = function () {
+    A.dialog({ title: 'Leave this game?', text: 'This game’s scores will be lost.', ok: 'Leave', cancel: 'Keep playing', danger: true, pause: true,
+      onOk: function () { A.showPicks(); } });
+  };
 
   // each game gets its own colour pair, used for buttons, glows and highlights
   A.accents = {
@@ -164,24 +225,36 @@
     document.body.dataset.theme = opts.theme || '';
     document.body.dataset.mode = opts.mode || (ingame ? 'game' : 'app');
     A.setAccent(opts.accentId || (A.cur && A.cur.id) || '_');
-    var hb = A.$('#help'); if (hb) hb.hidden = !ingame;     // "?" button: rules, available inside every game
-    A.closeHelp();
+    var hb = A.$('#pause'); if (hb) hb.hidden = !ingame;     // ⏸ button: pause + rules, available inside every game
+    A.closePause(); A.closeDlg(); A.setPaused(false);
   };
 
-  /* ---------- in-game "How to play" sheet (doesn't touch the running game) ---------- */
-  A.closeHelp = function () { var s = A.$('#sheet'); if (s && s.parentNode) s.parentNode.removeChild(s); };
-  A.showHelp = function () {
-    var g = A.cur; if (!g || !g.rules) return;
-    A.closeHelp();
-    var d = document.createElement('div');
-    d.id = 'sheet'; d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'How to play ' + g.name);
-    d.innerHTML = '<div class="sheetcard card howto"><h3>' + g.emoji + ' How to play ' + A.esc(g.name) + '</h3>' +
-      '<ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol>' +
-      '<button class="btn primary" id="sheetok">Got it</button></div>';
-    d.addEventListener('click', function (e) { if (e.target === d) A.closeHelp(); });
-    document.body.appendChild(d);
-    A.$('#sheetok').onclick = A.closeHelp;
+  /* ---------- pause + "How to play" sheet (stops every timer; Resume carries on where it was) ---------- */
+  A.closePause = function () {
+    var s = A.$('#pz'); if (!s) return;
+    s.parentNode.removeChild(s); A.setPaused(false);
   };
+  A.showPause = function () {
+    var g = A.cur; if (!g || !g.rules || A.$('#pz')) return;
+    A.setPaused(true);
+    var d = document.createElement('div');
+    d.id = 'pz'; d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Paused: ' + g.name);
+    d.innerHTML = '<div class="sheetcard card howto"><h3>⏸ Paused</h3>' +
+      '<p class="mute small">' + (A.timerActive ? 'The timer is stopped. ' : '') + 'Take your time; nothing moves until you resume.</p>' +
+      '<h3 style="margin-top:4px">' + g.emoji + ' How to play ' + A.esc(g.name) + '</h3>' +
+      '<ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol>' +
+      '<button class="btn primary" id="pzok">▶ Resume</button>' +
+      '<button class="btn ghost" id="pzleave">Leave game</button></div>';
+    d.addEventListener('click', function (e) { if (e.target === d) A.closePause(); });
+    document.body.appendChild(d);
+    A.$('#pzok').onclick = A.closePause;
+    A.$('#pzleave').onclick = function () { A.closePause(); A.leave(); };
+    A.$('#pzok').focus();
+  };
+  // a phone call or app switch pauses any running timer so nobody loses their turn
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden' && A.cur && A.timerActive) A.showPause();
+  });
 
   /* ---------- confetti (canvas, ~2s, respects reduced motion) ---------- */
   A.confetti = function (count) {
@@ -469,7 +542,7 @@
   // Game Night: award 3/2/1 points to the top three of a game's scoreboard
   A.nightAward = function (rows) {
     var N = A.night; N.awarded = N.idx; N.autoDone = true;
-    if (!rows[0] || !(rows[0].s > 0)) return;
+    if (!rows[0] || !(rows[0].s > 0)) { if (A.nightSave) A.nightSave(); return; }
     var pts = [3, 2, 1], rank = -1, last = null, msg = [];
     rows.forEach(function (r) {
       if (r.s !== last) { rank++; last = r.s; }
@@ -479,6 +552,7 @@
       if (rank === 0) msg.push(r.p.name + ' +' + pts[0]);
     });
     A.toast('🌙 ' + msg.join(', '));
+    if (A.nightSave) A.nightSave();
   };
 
   /* ---------- brand: start jingle ---------- */

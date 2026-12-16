@@ -30,8 +30,9 @@
         A.render('<div class="center"><p class="eyebrow">Round ' + (i + 1) + '</p>' +
           '<div class="prompt"><small>Who is most likely to…</small><b>' + A.esc(cur.t) + '</b></div>' +
           '<button class="btn primary big" id="go">3 · 2 · 1 → POINT!</button>' +
-          '<button class="btn ghost" id="end">Finish &amp; see the crowns</button></div>',
-          { '#go': count, '#end': end });
+          '<div class="row2"><button class="btn ghost" id="skipq">⏭ Skip this one</button>' +
+          '<button class="btn ghost" id="end">Finish &amp; see crowns</button></div></div>',
+          { '#go': count, '#end': end, '#skipq': function () { deck.splice(i, 1); prompt(); } });
         A.say('Who is most likely to ' + cur.t);
       }
       function count() {

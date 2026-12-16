@@ -43,6 +43,7 @@
     var fl = [['🕵️', '5%', '1%', 46, 7, 0], ['🔍', '40%', '0%', 34, 6.5, -1], ['💣', '76%', '2%', 50, 8, -2],
               ['🧩', '6%', '88%', 42, 7.5, -2], ['🎡', '44%', '92%', 40, 8.5, -4], ['⚖️', '80%', '88%', 40, 7, -5]];
     var names = A.games.map(function (g) { return '<span>' + g.emoji + ' ' + A.esc(g.name) + '</span>'; }).join('');
+    var saved = A.nightSaved();
 
     A.render(
       '<div class="home"><div class="floaters">' + fl.map(function (f) {
@@ -55,11 +56,13 @@
       '<div class="pillrow"><span class="pill">' + A.games.length + ' games</span><span class="pill">No sign-up</span><span class="pill">Works offline</span>' +
       (A.streak() >= 2 ? '<span class="pill hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</div>' +
       '<button class="btn primary big glow" id="start" style="max-width:340px">AATAA shuru! →</button>' +
+      (saved ? '<button class="btn ghost" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
       (S.ready ? '<button class="btn ghost" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
       '<button class="link" id="install" hidden>⬇ Install the app</button>' +
       '<div class="ticker"><div class="track">' + names + names + '</div></div></div>',
       {
         '#start': function () { A.jingle(); wizard(0); },
+        '#resume': function () { A.nightResume(); },
         '#again': function () { A.syncPlayers(); finish(); },
         '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; A.$('#install').hidden = true; } }
       },
@@ -93,13 +96,14 @@
         '<p class="mute">Everyone gets a nickname, so it’s easy to remember who’s who.</p>' +
         '<div class="count"><button class="rbtn" id="minus" aria-label="fewer">−</button><div class="bignum" id="cnt">' + S.count + '</div><button class="rbtn" id="plus" aria-label="more">+</button></div>' +
         '<div class="bubbles" id="plist"></div>' +
-        '<p class="mute small" style="text-align:center">Tap a bubble to rename it</p>' +
+        '<p class="mute small" style="text-align:center">Tap a bubble to rename it, or <button class="link" id="names">type everyone’s real names</button></p>' +
         '<div class="packs">' + Object.keys(A.data.packs).map(function (k) {
           var p = A.data.packs[k]; return A.chip('pack', k, p.icon + ' ' + p.label, S.pack === k);
         }).join('') + '<button class="chip" id="shuf">🔀 Shuffle</button></div></div>';
       h['#minus'] = function () { step0(-1); };
       h['#plus'] = function () { step0(1); };
       h['#shuf'] = function () { A.makePlayers(); draw(); };
+      h['#names'] = function () { A.showNames(); };
       h['.chip[data-g]'] = function (e, el) {
         S.pack = el.dataset.v;
         A.$$('.chip[data-g="pack"]').forEach(function (c) { c.classList.toggle('on', c === el); });
@@ -157,8 +161,9 @@
       A.$$('.bub', box).forEach(function (b) {
         b.onclick = function () {
           var p = S.players[+b.dataset.i];
-          var n = prompt('Rename ' + p.name + ' to:', p.name);
-          if (n && n.trim()) { p.name = n.trim().slice(0, 14); draw(); A.save(); }
+          A.dialog({ title: 'Rename ' + p.name, input: p.name, max: 14, ok: 'Save', onOk: function (n) {
+            if (n && n.trim()) { p.name = n.trim().slice(0, 14); draw(); A.save(); }
+          } });
         };
       });
     }
@@ -276,6 +281,34 @@
     );
   };
 
+  /* ---------------- real names (optional: nicknames are the default) ---------------- */
+  A.showNames = function () {
+    A.cur = null;
+    var fields = S.players.map(function (p, i) {
+      return '<label class="field"><span class="who">' + A.avatar(p) + '<small>Player ' + (i + 1) + '</small></span>' +
+        '<input type="text" maxlength="14" data-i="' + i + '" value="' + A.esc(p.name) + '" autocomplete="off"></label>';
+    }).join('');
+    A.render(
+      '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Optional</p>' +
+      '<h1>Real <span class="grad">names</span></h1>' +
+      '<p class="mute">Prefer first names to nicknames? Type them here. Leave one as it is to keep the nickname.</p></div>' +
+      '<div class="stack">' + fields + '</div>' +
+      '<div class="cta"><button class="btn primary big" id="savenames">Save names</button></div>',
+      {
+        '#savenames': function () {
+          var seen = {};
+          A.$$('input[data-i]').forEach(function (inp) {
+            var v = inp.value.trim().slice(0, 14), p = S.players[+inp.dataset.i];
+            if (!v || seen[v.toLowerCase()]) return;          // empty or duplicate: keep the old name
+            seen[v.toLowerCase()] = 1; p.name = v;
+          });
+          A.save(); wizard(0);
+        }
+      },
+      { back: function () { wizard(0); }, title: 'Real names', mode: 'app' }
+    );
+  };
+
   /* ---------------- make it personal ---------------- */
   A.showPersonal = function () {
     A.cur = null;
@@ -338,6 +371,35 @@
     A.nightHub();
   };
 
+  // Game Night survives a reload or a crashed tab: the plan and scoreboard are kept on this phone for 12 hours
+  var NKEY = 'aataa.night';
+  A.nightSave = function () {
+    var N = A.night;
+    try {
+      if (!N || !N.active) return localStorage.removeItem(NKEY);
+      var idx = N.awarded === N.idx ? N.idx + 1 : N.idx;          // a game already scored counts as played
+      localStorage.setItem(NKEY, JSON.stringify({ t: Date.now(), plan: N.plan.map(function (g) { return g.id; }), idx: idx, pts: N.pts,
+        names: S.players.map(function (p) { return p.name; }) }));
+    } catch (e) {}
+  };
+  A.nightClear = function () { try { localStorage.removeItem(NKEY); } catch (e) {} };
+  A.nightSaved = function () {
+    try {
+      var d = JSON.parse(localStorage.getItem(NKEY) || 'null');
+      if (!d || Date.now() - d.t > 12 * 36e5 || d.names.length !== S.players.length) return null;
+      var plan = d.plan.map(function (id) { return A.games.filter(function (g) { return g.id === id; })[0]; }).filter(Boolean);
+      if (plan.length !== d.plan.length || d.idx >= plan.length) return null;
+      return { d: d, plan: plan };
+    } catch (e) { return null; }
+  };
+  A.nightResume = function () {
+    var s = A.nightSaved(); if (!s) return A.showHome();
+    s.d.names.forEach(function (n, i) { S.players[i].name = n; });
+    S.ready = true; A.keepAwake();
+    A.night = { active: true, plan: s.plan, idx: s.d.idx, pts: s.d.pts, pending: false, awarded: -1, autoDone: false };
+    A.nightHub();
+  };
+
   function standings(N, limit) {
     var rows = S.players.map(function (p, i) { return { p: p, s: N.pts[i] }; }).sort(function (a, b) { return b.s - a.s; });
     return '<ol class="board">' + rows.slice(0, limit || 5).map(function (r, i) {
@@ -349,6 +411,7 @@
     var N = A.night; A.cur = null;
     if (!N || !N.active) return A.showPicks();
     if (N.idx >= N.plan.length) return A.nightFinal();
+    A.nightSave();
     var g = N.plan[N.idx], ac = A.accentFor(g.id);
     var dots = N.plan.map(function (x, i) {
       return '<span class="dot' + (i < N.idx ? ' done' : i === N.idx ? ' now' : '') + '">' + x.emoji + '</span>';
@@ -369,7 +432,10 @@
         '#skip': function () { N.idx++; A.nightHub(); },
         '#end': function () { N.idx = N.plan.length; A.nightHub(); }
       },
-      { back: function () { if (confirm('Leave Game Night? The scoreboard will be lost.')) { A.night = null; A.showPicks(); } }, title: 'Game night', mode: 'app', accentId: g.id }
+      { back: function () {
+          A.dialog({ title: 'Leave Game Night?', text: 'The night scoreboard will be lost.', ok: 'Leave', cancel: 'Stay', danger: true,
+            onOk: function () { A.night = null; A.nightClear(); A.showPicks(); } });
+        }, title: 'Game night', mode: 'app', accentId: g.id }
     );
     A.say(N.idx === 0 ? 'Welcome to game night. First up: ' + g.name : 'Up next: ' + g.name);
   };
@@ -397,7 +463,7 @@
 
   A.nightFinal = function () {
     var N = A.night; A.cur = null;
-    N.active = false;
+    N.active = false; A.nightClear();
     A.results({
       title: 'Champion of the night', emoji: '🏆', scores: N.pts, unit: 'pts', noNight: true,
       againLabel: 'Start another night', homeLabel: 'Back to the lineup',
@@ -417,7 +483,7 @@
     A.$('#snd').textContent = S.sound ? '🔊' : '🔇';
     A.unlockAudio();
   };
-  A.$('#help').onclick = function () { A.showHelp(); };
+  A.$('#pause').onclick = function () { A.showPause(); };
   // host voice: reads prompts aloud (hidden if the browser has no speech support)
   var vb = A.$('#voice');
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) vb.hidden = true;
@@ -431,6 +497,19 @@
   A.showHome();
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    // if a phone already ran an older version, tell it when the new one is ready (never reload mid-game on its own)
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || A.$('#upd')) return;
+      var b = document.createElement('button');
+      b.id = 'upd'; b.textContent = '✨ New version ready · tap to refresh';
+      b.onclick = function () { location.reload(); };
+      document.body.appendChild(b);
+    });
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); });
+      }).catch(function () {});
+    });
   }
 })();

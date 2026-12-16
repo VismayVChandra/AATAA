@@ -16,6 +16,7 @@
     start: function () {
       var players = A.S.players, n = players.length;
       var opts = { cat: 'random', mode: 'confused', imps: 1 };
+      var times = players.map(function () { return 0; });     // how often each person has been the imposter this session
 
       function setup() {
         var cats = Object.keys(A.data.words);
@@ -41,7 +42,14 @@
         if (Math.random() < 0.5) pair = [pair[1], pair[0]];
         var imps = [];
         var count = Math.min(opts.imps, n >= 7 ? 2 : 1);
-        while (imps.length < count) { var k = A.rand(n); if (imps.indexOf(k) < 0) imps.push(k); }
+        // fair pick: only people who have been the imposter the fewest times are eligible
+        while (imps.length < count) {
+          var free = players.map(function (p, i) { return i; }).filter(function (i) { return imps.indexOf(i) < 0; });
+          var low = Math.min.apply(null, free.map(function (i) { return times[i]; }));
+          var pool = free.filter(function (i) { return times[i] === low; });
+          imps.push(pool[A.rand(pool.length)]);
+        }
+        imps.forEach(function (i) { times[i]++; });
 
         function secret(p, i) {
           var catLine = '<small>Category: ' + cat.emoji + ' ' + cat.label + '</small>';
@@ -65,13 +73,12 @@
           '<button class="btn primary big" id="vote">Time to vote 🗳️</button></div>',
           { '#vote': function () { vote(pair, imps, cat, players.map(function (p, i) { return i; }), imps.length); } });
         A.say(starter.name + ' goes first. Say one clue word about your secret word.');
-        A.interval(function () {
-          left--; var t = A.$('#t'); if (!t) return;
-          t.textContent = fmt(Math.max(left, 0));
-          var rg = A.$('#ring'); rg.style.setProperty('--p', Math.max(left, 0) / 180 * 100 + '%');
-          if (left === 30) { t.classList.add('low'); rg.classList.add('low'); A.beep(500, 150); }
-          if (left <= 0) { A.beep(300, 600, 'sawtooth'); A.buzz(400); }
-        }, 1000);
+        A.clock(left, function (s) {
+          var t = A.$('#t'), rg = A.$('#ring'); if (!t || !rg) return;
+          t.textContent = fmt(s);
+          rg.style.setProperty('--p', s / 180 * 100 + '%');
+          if (s === 30) { t.classList.add('low'); rg.classList.add('low'); A.beep(500, 150); }
+        }, function () { A.beep(300, 600, 'sawtooth'); A.buzz(400); });
       }
 
       function vote(pair, imps, cat, alive, impsLeft) {

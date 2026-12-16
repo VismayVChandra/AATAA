@@ -23,8 +23,9 @@
           '<div class="prompt"><small>Rank everyone. #1 is…</small><b>' + A.esc(deck[i]) + '</b></div>' +
           '<p class="mute">Argue first. Then lock in a ranking together.</p>' +
           '<button class="btn primary big" id="go">We’ve decided — rank them</button>' +
-          '<button class="btn ghost" id="end">Finish &amp; see the board</button></div>',
-          { '#go': rank, '#end': end });
+          '<div class="row2"><button class="btn ghost" id="skipq">⏭ Skip this one</button>' +
+          '<button class="btn ghost" id="end">Finish &amp; see board</button></div></div>',
+          { '#go': rank, '#end': end, '#skipq': function () { deck.splice(i, 1); prompt(); } });
         A.say(deck[i]);
       }
 

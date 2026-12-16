@@ -18,7 +18,13 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 - **Deep talk:** an optional vibe for friends and family that puts the honest, open-up prompts (still mild) ahead of the light ones.
 - **Fair Truth or Dare:** the spin gives everyone a turn before anyone goes twice (a turn tally is shown), no prompt repeats until the whole
   deck has been used, and the Done button unlocks after a few seconds so the answer is heard before anyone taps through.
-- **Rules anywhere:** the “?” button in the header shows How to play inside every game. Each lineup card has a 🔄 Swap button.
+- **Pause anywhere:** the ⏸ button in the header stops every timer (bomb fuse, charades clock, duel) and shows the rules. Timers run on the
+  real clock, so they never drift, and switching apps pauses a running timer automatically. Each lineup card has a 🔄 Swap button.
+- **Skip bad prompts:** Most Likely To, Never Have I Ever, Rank Your Friends and Riddle Rush each have a ⏭ Skip button.
+- **Fair Imposter:** nobody is the imposter twice before everyone has been once.
+- **Game Night survives a reload:** the plan and scoreboard are kept on the phone for 12 hours; the home screen offers “Resume Game Night”.
+- **Real names:** setup lets you type friends' real names instead of using nicknames.
+- **Updates:** phones already running an older version get a “New version ready” banner (it never reloads mid-game by itself).
 - **Host voice:** the 🗣️ button reads prompts aloud using the browser's built-in speech. Tap a prompt card to hear it again.
 
 ## Font

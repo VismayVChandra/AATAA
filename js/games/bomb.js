@@ -26,11 +26,12 @@
       }
 
       function fuse(c) {
-        var total = 15000 + Math.random() * 30000, t0 = Date.now();
+        var total = 15000 + Math.random() * 30000, t0 = A.now();
         A.render('<div class="center"><div class="prompt sm"><small>Category</small><b>' + A.esc(c) + '</b></div>' +
           '<div class="bombface" id="bomb">💣</div><p class="mute">Answer → pass → repeat!</p></div>', {}, { theme: 'fuse' });
+        A.timerActive = true;
         (function tick() {
-          var left = total - (Date.now() - t0);
+          var left = total - (A.now() - t0);
           if (left <= 0) return boom();
           A.beep(left < 6000 ? 1100 : 700, 70, 'square', 0.12);
           A.buzz(25);

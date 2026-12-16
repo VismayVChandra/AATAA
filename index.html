@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#120d26">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -31,13 +31,13 @@
   <header id="top">
     <button id="back" class="iconbtn" aria-label="Back" hidden>‹</button>
     <div id="title">AATAA</div>
-    <button id="help" class="iconbtn" aria-label="How to play" title="How to play" hidden>?</button>
+    <button id="pause" class="iconbtn" aria-label="Pause and see the rules" title="Pause and rules" hidden>⏸</button>
     <button id="voice" class="iconbtn off" aria-label="Read prompts aloud" title="Host voice: read prompts aloud">🗣️</button>
     <button id="snd" class="iconbtn" aria-label="Toggle sound">🔊</button>
   </header>
   <main id="app"></main>
 </div>
-<div id="toast" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="js/core.js"></script>
 

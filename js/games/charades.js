@@ -92,14 +92,12 @@
           A.onCleanup(function () { window.removeEventListener('devicemotion', h); });
         }
 
-        A.interval(function () {
-          left--;
-          var t = A.$('#t'); if (!t) return;
-          t.textContent = Math.max(left, 0);
-          var rg = A.$('#ring'); rg.style.setProperty('--p', Math.max(left, 0) / opts.secs * 100 + '%');
-          if (left <= 10) { t.classList.add('low'); rg.classList.add('low'); A.beep(700, 60); }
-          if (left <= 0) { A.beep(300, 600, 'sawtooth'); A.buzz(400); summary(p, got, skipped); }
-        }, 1000);
+        A.clock(left, function (s) {
+          var t = A.$('#t'), rg = A.$('#ring'); if (!t || !rg) return;
+          t.textContent = s;
+          rg.style.setProperty('--p', s / opts.secs * 100 + '%');
+          if (s <= 10 && s > 0) { t.classList.add('low'); rg.classList.add('low'); A.beep(700, 60); }
+        }, function () { A.beep(300, 600, 'sawtooth'); A.buzz(400); summary(p, got, skipped); });
       }
 
       function summary(p, got, skipped) {

@@ -49,19 +49,19 @@
           pad(elA, '', 'WAIT…', pa.emoji + ' ' + A.esc(pa.name));
           pad(elB, '', 'WAIT…', pb.emoji + ' ' + A.esc(pb.name));
           var state = 'wait', done = false, t0 = 0;
-          var goId = setTimeout(function () {
+          A.timerActive = true;
+          var goId = A.timeout(function () {
             if (done) return;
-            state = 'go'; t0 = performance.now();
+            state = 'go'; t0 = A.now();
             pad(elA, 'go', 'TAP!', pa.emoji + ' ' + A.esc(pa.name));
             pad(elB, 'go', 'TAP!', pb.emoji + ' ' + A.esc(pb.name));
             A.beep(1000, 180, 'square', 0.2); A.buzz(80);
           }, 1600 + Math.random() * 3400);
-          A.onCleanup(function () { clearTimeout(goId); });
 
           function hit(side) {
-            if (done) return; done = true; clearTimeout(goId);
+            if (done) return; done = true;
             var early = state === 'wait', winner = early ? (side === 'a' ? 'b' : 'a') : side;
-            var ms = early ? 0 : Math.round(performance.now() - t0);
+            var ms = early ? 0 : Math.round(A.now() - t0);
             sc[winner === 'a' ? 0 : 1]++;
             var wEl = winner === 'a' ? elA : elB, lEl = winner === 'a' ? elB : elA;
             var wP = winner === 'a' ? pa : pb, lP = winner === 'a' ? pb : pa;

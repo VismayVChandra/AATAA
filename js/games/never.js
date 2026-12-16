@@ -23,8 +23,10 @@
           '<p class="mute">Tap everyone who <b>HAS</b> done it:</p>' +
           '<div class="pgrid">' + A.pchips(players) + '</div>' +
           '<button class="btn primary big" id="next">Next ▶</button>' +
-          '<button class="btn ghost" id="end">Finish &amp; see the tally</button></div>',
+          '<div class="row2"><button class="btn ghost" id="skipq">⏭ Skip this one</button>' +
+          '<button class="btn ghost" id="end">Finish &amp; see tally</button></div></div>',
           {
+            '#skipq': function () { deck.splice(i, 1); show(); },
             '.pchip': function (e, el) { el.classList.toggle('sel'); },
             '#next': function () { commit(); i++; show(); },
             '#end': function () { commit(); end(); }

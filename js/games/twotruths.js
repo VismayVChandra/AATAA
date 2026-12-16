@@ -26,13 +26,12 @@
           '<button class="btn primary big" id="done">Said them — time to vote</button></div>',
           { '#done': function () { vote(k); } });
         A.say(p.name + ', think of two truths and one lie, and tell us all three.');
-        A.interval(function () {
-          left--; var t = A.$('#t'); if (!t) return;
-          t.textContent = Math.max(left, 0);
-          var rg = A.$('#ring'); rg.style.setProperty('--p', Math.max(left, 0) / 60 * 100 + '%');
-          if (left <= 10) { rg.classList.add('low'); t.classList.add('low'); }
-          if (left === 0) { A.beep(300, 500, 'sawtooth'); A.buzz(300); }
-        }, 1000);
+        A.clock(left, function (s) {
+          var t = A.$('#t'), rg = A.$('#ring'); if (!t || !rg) return;
+          t.textContent = s;
+          rg.style.setProperty('--p', s / 60 * 100 + '%');
+          if (s <= 10) { rg.classList.add('low'); t.classList.add('low'); }
+        }, function () { A.beep(300, 500, 'sawtooth'); A.buzz(300); });
       }
 
       function vote(k) {
