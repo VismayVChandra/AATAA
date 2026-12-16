@@ -93,7 +93,7 @@
 
     /* 1. the app and its games exist */
     head('1. Boot');
-    check(A.games.length >= 12, 'At least 12 games registered', 'found ' + A.games.length);
+    check(A.games.length >= 14, 'At least 14 games registered', 'found ' + A.games.length);
     var ids = {}; A.games.forEach(function (g) { check(!ids[g.id], 'Unique game id ' + g.id); ids[g.id] = 1; });
     check(!!q('.home'), 'Home screen shows on load');
     check(errors.length === 0, 'No script errors at load', errors.join(' | '));
@@ -327,6 +327,63 @@
     // switching back works and the choice persists
     A.S.lang = 'en'; A.save(); A.cur = null; A.showHome(); await sleep(30);
     check(q('#lang').textContent === 'EN', 'Switching back to English works');
+
+    /* 12. the two newer games, played all the way through */
+    head('12. Don\'t Say It and Draw & Pass');
+    var realNow = A.now; A.now = function () { return realNow() * 40; };        // run timers 40× faster so a 45-second turn takes about a second
+    errors.length = 0; setCrowd('friends', 'young', 3); A.S.lang = 'en'; A.resetMemory();
+    var forb = A.games.filter(function (x) { return x.id === 'forbidden'; })[0]; A.cur = forb; forb.start(); await sleep(30);
+    click('#go'); await sleep(30);
+    var turnsPlayed = 0, scoreSeen = [];
+    for (var ft = 0; ft < 3; ft++) {
+      click('#ready'); await sleep(40);
+      var wordBefore = q('#w') && q('#w').innerText;
+      check(!!wordBefore && W.document.querySelectorAll('#bn span').length === 4, 'Don\'t Say It shows a word and exactly 4 banned words');
+      var banned = [].map.call(W.document.querySelectorAll('#bn span'), function (s) { return s.innerText.toLowerCase(); });
+      check(banned.indexOf(wordBefore.toLowerCase()) < 0, 'The word is not one of its own banned words');
+      click('#ok'); click('#ok'); click('#buzz'); click('#pass');
+      check(q('#gn').innerText === '2' && q('#bz').innerText === '1', 'Counters show 2 guessed and 1 slipped', q('#gn').innerText + '/' + q('#bz').innerText);
+      for (var fw = 0; fw < 300 && !q('#next'); fw++) await sleep(20);
+      scoreSeen.push(q('h1').innerText);
+      check(/scored 1\b/.test(q('h1').innerText), 'A turn with 2 right and 1 slip scores 1', q('h1').innerText);
+      turnsPlayed++; click('#next'); await sleep(40);
+    }
+    check(turnsPlayed === 3 && /Word wizards/.test(screenText()), 'After everyone has had a turn the scoreboard appears');
+    check(errors.length === 0, 'No script errors in Don\'t Say It', errors.join(' | '));
+    A.cleanup(); A.cur = null;
+
+    async function playChain(nPlayers) {
+      setCrowd('friends', 'young', nPlayers); errors.length = 0;
+      var dp = A.games.filter(function (x) { return x.id === 'drawpass'; })[0]; A.cur = dp; dp.start(); await sleep(30);
+      click('#go'); await sleep(30);
+      var drew = 0, guessed = 0;
+      for (var s = 0; s < nPlayers; s++) {
+        click('#ok'); await sleep(40);                                           // "pass the phone" screen
+        var cv = q('#cv');
+        if (cv) {
+          drew++;
+          var rc = cv.getBoundingClientRect();
+          [[30, 30], [150, 100], [260, 60]].forEach(function (p, i) { cv.dispatchEvent(new W.PointerEvent(i ? 'pointermove' : 'pointerdown', { clientX: rc.left + p[0], clientY: rc.top + p[1], pointerId: 1, bubbles: true })); });
+          cv.dispatchEvent(new W.PointerEvent('pointerup', { pointerId: 1, bubbles: true }));
+          click('#fin');
+        } else if (q('#gs')) {
+          guessed++; check(!!q('.dimg') && /^data:image\/png/.test(q('.dimg').src), 'A guess screen shows the previous drawing'); q('#gs').value = 'a guess ' + s; click('#fin');
+        } else { check(false, 'Draw & Pass turn ' + s + ' showed neither a canvas nor a guess box'); }
+        await sleep(40);
+      }
+      var steps = 0; while (q('#nx') && steps < 20) { var wasLast = /verdict/i.test(q('#nx').innerText); click('#nx'); steps++; await sleep(30); if (wasLast) break; }
+      return { drew: drew, guessed: guessed, steps: steps, end: screenText(), endsOnDrawing: !!q('.card .dimg') };
+    }
+    var c4 = await playChain(4);
+    check(c4.drew === 2 && c4.guessed === 2, 'Draw & Pass with 4 players: 2 drawings and 2 guesses', c4.drew + '/' + c4.guessed);
+    check(c4.steps === 5 && !c4.endsOnDrawing, 'With 4 players the reveal has 5 steps and ends on a guess', c4.steps + ' steps');
+    check(/started as/i.test(c4.end) && /ended as/i.test(c4.end), 'The verdict shows how the word changed');
+    check(errors.length === 0, 'No script errors in a 4-player chain', errors.join(' | '));
+    var c5 = await playChain(5);
+    check(c5.drew === 3 && c5.guessed === 2, 'Draw & Pass with 5 players: 3 drawings and 2 guesses', c5.drew + '/' + c5.guessed);
+    check(c5.endsOnDrawing, 'With an odd number of players the chain ends on a drawing the group guesses aloud');
+    check(errors.length === 0, 'No script errors in a 5-player chain', errors.join(' | '));
+    A.now = realNow; A.cleanup(); A.cur = null;
 
     check(errors.length === 0, 'No script errors anywhere in the run', errors.join(' | '));
   }

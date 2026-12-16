@@ -13,6 +13,8 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
   (3/2/1 points per game, or tap an MVP) with a champion card at the end.
 - **Make it personal:** one inside joke per friend (“is most likely to…”) that appears in Most Likely To and Truth or Dare.
 - **No repeats:** prompts a phone has already shown come last (hashes only, stored in `localStorage`, key `aataa.mem`).
+- **14 games**, including **Don't Say It** (describe the word without the 4 banned ones, friends shout BUZZ if you slip) and **Draw & Pass**
+  (a drawing version of telephone: draw, guess, draw, guess, then a reveal of how the word changed along the way).
 - **Who's in the room:** setup asks how the group knows each other (close friends, family, just met, colleagues, kids). That picks the games
   (no “Rank your friends” for strangers, no Never Have I Ever for kids) and the prompts (ice-breakers for strangers, work-safe for colleagues).
 - **Deep talk:** an optional vibe for friends and family that puts the honest, open-up prompts (still mild) ahead of the light ones.
@@ -87,6 +89,8 @@ lists what broke. Your saved preferences are backed up and restored.
 | Mystery stories | `data/mystery.js` |
 | Truth / Dare / Chaos | `data/tod.js` |
 | Nickname packs (Avengers…) | `data/packs.js` |
+| Don't Say It cards (word + 4 banned words) | `data/forbidden.js` |
+| Draw & Pass words | `data/draw.js` |
 | Rank Your Friends prompts | `data/rank.js` |
 | Never Have I Ever statements | `data/never.js` |
 | Two Truths & a Lie topic nudges | `data/twotruths.js` |

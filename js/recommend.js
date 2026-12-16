@@ -10,10 +10,10 @@
   var BLOCK = { kids: ['never', 'rank', 'mystery'], strangers: ['rank'] };
   var BONUS = {
     friends: {},
-    family: { charades: 3, riddles: 2, wyr: 2, bomb: 2, reaction: 1, rank: -2, never: -3 },
-    strangers: { twotruths: 4, wyr: 2, riddles: 2, imposter: 2, charades: 2, mystery: 1, likely: -5, tod: -1 },
-    colleagues: { twotruths: 3, riddles: 2, imposter: 2, wyr: 2, charades: 2, bomb: 1, likely: -3, rank: -4, tod: -1, never: -2 },
-    kids: { riddles: 3, charades: 3, reaction: 3, bomb: 2, wyr: 2, imposter: 1, likely: -2 }
+    family: { charades: 3, riddles: 2, wyr: 2, bomb: 2, reaction: 1, rank: -2, never: -3, drawpass: 3, forbidden: 2 },
+    strangers: { twotruths: 4, wyr: 2, riddles: 2, imposter: 2, charades: 2, mystery: 1, likely: -5, tod: -1, forbidden: 3, drawpass: 3 },
+    colleagues: { twotruths: 3, riddles: 2, imposter: 2, wyr: 2, charades: 2, bomb: 1, likely: -3, rank: -4, tod: -1, never: -2, forbidden: 3, drawpass: 3 },
+    kids: { riddles: 3, charades: 3, reaction: 3, bomb: 2, wyr: 2, imposter: 1, likely: -2, drawpass: 4, forbidden: 2 }
   };
   function allowed(g) { return (BLOCK[A.aud()] || []).indexOf(g.id) < 0; }
   A.vibeLabel = function (t) { return VIBE_LABEL[t] || t; };

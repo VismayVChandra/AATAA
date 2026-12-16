@@ -369,6 +369,26 @@ input[type=text]{width:100%;padding:14px 16px;border-radius:16px;border:1px soli
   -webkit-user-select:text;user-select:text;transition:border-color .2s,box-shadow .2s}
 input[type=text]:focus{border-color:var(--a1);box-shadow:0 0 0 3px rgba(255,77,141,.2)}
 input[type=text]::placeholder{color:var(--mute2)}
+/* Don't Say It + Draw & Pass */
+.banned{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;align-items:center;width:100%}
+.banned small{width:100%;color:var(--mute);font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.banned span{background:rgba(255,84,104,.16);border:1px solid rgba(255,84,104,.4);color:#ffb3bd;border-radius:999px;padding:6px 13px;font-weight:700;font-size:15px;text-decoration:line-through;text-decoration-thickness:2px}
+.wlist span.bad{background:rgba(255,84,104,.18);color:#ff9aa8}
+.dprompt{width:100%;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:9px 14px;display:flex;flex-direction:column;gap:2px}
+.dprompt small{color:var(--mute);font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700}
+.dprompt b{font-size:22px;line-height:1.1}
+.dcv{display:block;width:100%;aspect-ratio:4/3;background:#fff;border-radius:18px;touch-action:none;-webkit-user-select:none;user-select:none;box-shadow:0 14px 30px -14px #000,0 0 0 2px rgba(255,255,255,.14)}
+.dimg{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:18px;box-shadow:0 14px 30px -14px #000,0 0 0 2px rgba(255,255,255,.14)}
+.dtools{display:flex;flex-direction:column;gap:8px;width:100%}
+.swatches,.sizes{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.swatch{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0;font-size:16px;color:#14102e;display:grid;place-items:center;transition:transform .15s var(--ease)}
+.swatch.eraser{background:#fff}
+.swatch.on{transform:scale(1.18);border-color:#fff;box-shadow:0 0 0 3px var(--a1)}
+.sz{min-width:42px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font-size:17px;cursor:pointer;display:grid;place-items:center;padding:0 6px}
+.sz i{display:block;border-radius:50%;background:currentColor}
+.sz.on{border-color:var(--a1);box-shadow:0 0 0 1px var(--a1) inset}
+.ring.dsm{width:58px;height:58px}.ring.dsm::before{inset:6px}.ring.dsm .timer{font-size:20px}
+.dp .btn.big{margin-top:2px}
 button,.pchip,.tile,.chip{touch-action:manipulation}
 .iconbtn.txt{font-size:13px;font-weight:800;letter-spacing:.04em;color:var(--mute)}
 .iconbtn.txt.on{color:#fff;border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset,0 8px 20px -10px var(--teal)}

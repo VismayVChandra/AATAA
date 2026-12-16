@@ -95,6 +95,14 @@ checkDeck('mystery', (D.mystery || []).map(function (m) { return { t: m.title };
 checkDeck('bomb.cats', D.bomb && D.bomb.cats, { min: 40 });
 checkDeck('bomb.forfeits', D.bomb && D.bomb.forfeits, { min: 15 });
 checkDeck('daily', (D.daily || []).map(function (t) { return { t: typeof t === 'string' ? t : t.twist || JSON.stringify(t) }; }), { min: 15 });
+checkDeck('forbidden', D.forbidden, { min: 40 });
+(D.forbidden || []).forEach(function (c) {
+  ok(Array.isArray(c.x) && c.x.length === 4 && new Set(c.x.map(function (b) { return b.toLowerCase(); })).size === 4, 'Don\'t Say It card needs exactly 4 different banned words: ' + c.t);
+  (c.x || []).forEach(function (b) {
+    ok(b.toLowerCase() !== c.t.toLowerCase() && c.t.toLowerCase().indexOf(b.toLowerCase()) < 0, 'Don\'t Say It card bans part of its own word ("' + b + '" on ' + c.t + ')');
+  });
+});
+checkDeck('drawwords', (D.drawwords || []).map(function (w) { return { t: w }; }), { min: 50 });
 Object.keys(D.words || {}).forEach(function (k) {
   ok(D.words[k].label && D.words[k].emoji, 'word category "' + k + '" needs a label and emoji');
   ok((D.words[k].pairs || []).length >= 8, 'word category "' + k + '" has too few pairs');
@@ -161,7 +169,7 @@ scripts.filter(function (f) { return /^js\/games\//.test(f); }).forEach(function
   try { vm.runInContext(read(f).replace(/window\.AATAA/g, 'AATAA'), ctx, { filename: f }); } catch (e) { fails.push('Could not load ' + f + ': ' + e.message); }
 });
 var core = read('js/core.js'), VIBES = ['funny', 'brainy', 'teasing', 'active', 'sneaky', 'chill', 'deep'], ids = {};
-ok(games.length >= 12, 'Expected at least 12 games, found ' + games.length);
+ok(games.length >= 14, 'Expected at least 14 games, found ' + games.length);
 games.forEach(function (g) {
   ok(!ids[g.id], 'two games share the id ' + g.id); ids[g.id] = 1;
   ['id', 'name', 'emoji', 'tagline'].forEach(function (k) { ok(g[k], g.id + ' is missing ' + k); });
