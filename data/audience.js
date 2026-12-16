@@ -136,6 +136,7 @@
     "What do you want to be when you grow up?",
     "What's your favourite game to play with friends?",
     "Who is your hero, and why?",
+    "What's the funniest excuse you've ever given a teacher for not doing your homework?",
     "If you could eat only one thing for a week, what would it be?"
   ], KID));
   add(D.tod.dares, mk([

@@ -1,0 +1,160 @@
+/* AATAA file + content checker. No dependencies. Run:  node tests/check.js
+   Catches the boring mistakes that break a release: a script missing from the offline list, a forgotten version bump,
+   duplicate prompts, malformed content, a typo in an audience tag. Exit code 1 if anything is wrong. */
+'use strict';
+var fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
+var ROOT = path.join(__dirname, '..');
+var fails = [], warns = [], passed = 0;
+function ok(cond, msg) { if (cond) passed++; else fails.push(msg); }
+function warn(cond, msg) { if (!cond) warns.push(msg); }
+function read(f) { return fs.readFileSync(path.join(ROOT, f), 'utf8'); }
+function exists(f) { return fs.existsSync(path.join(ROOT, f)); }
+
+/* ---------- 1. every script compiles, and index.html / sw.js agree ---------- */
+var html = read('index.html');
+var scripts = (html.match(/<script src="([^"]+)"/g) || []).map(function (s) { return s.match(/"([^"]+)"/)[1]; });
+scripts.forEach(function (f) {
+  ok(exists(f), 'index.html loads a file that does not exist: ' + f);
+  if (exists(f)) { try { new vm.Script(read(f), { filename: f }); passed++; } catch (e) { fails.push('Syntax error in ' + f + ': ' + e.message); } }
+});
+ok(scripts.length > 20, 'index.html has suspiciously few <script> tags');
+
+var sw = read('sw.js');
+var filesBlock = (sw.match(/const FILES = \[([\s\S]*?)\];/) || [])[1] || '';
+var cached = (filesBlock.match(/'([^']+)'/g) || []).map(function (s) { return s.slice(1, -1); });
+cached.forEach(function (f) { if (f !== './') ok(exists(f), 'sw.js caches a file that does not exist: ' + f); });
+scripts.concat(['css/style.css', 'manifest.webmanifest']).forEach(function (f) {
+  ok(cached.indexOf(f) >= 0, 'Missing from the offline list in sw.js (it will not work offline): ' + f);
+});
+var manifest = JSON.parse(read('manifest.webmanifest'));
+(manifest.icons || []).forEach(function (i) { ok(exists(i.src), 'manifest icon missing: ' + i.src); });
+(html.match(/(?:href|src)="((?:icons|fonts|css)\/[^"]+)"/g) || []).forEach(function (m) {
+  var f = m.match(/"([^"]+)"/)[1]; ok(exists(f), 'index.html references a missing file: ' + f);
+});
+
+/* ---------- 2. version bump: if cached files changed since sw.js last changed, VERSION must have changed too ---------- */
+try {
+  var git = function (a) { return cp.execSync('git ' + a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); };
+  var ver = function (t) { return (t.match(/const VERSION = '([^']+)'/) || [])[1]; };
+  var S = git('log -1 --format=%H -- sw.js');
+  if (S) {
+    var changed = git('diff --name-only ' + S + ' -- .').split('\n').filter(Boolean).filter(function (f) { return f !== 'sw.js'; });
+    var relevant = changed.filter(function (f) { return cached.indexOf(f) >= 0 || f === 'index.html'; });
+    var oldV = ver(git('show ' + S + ':sw.js')), newV = ver(sw);
+    ok(!(relevant.length && oldV === newV), 'App files changed but VERSION in sw.js is still ' + newV + ' (phones will keep the old copy): ' + relevant.join(', '));
+  }
+} catch (e) { warns.push('Skipped the version-bump check (git not available)'); }
+
+/* ---------- 3. load the data files the way the browser does ---------- */
+var box = { console: console, AATAA: { data: {}, games: [] } };
+box.window = box;
+var ctx = vm.createContext(box);
+var dataFiles = scripts.filter(function (f) { return /^data\//.test(f); });
+dataFiles.forEach(function (f) { try { vm.runInContext(read(f), ctx, { filename: f }); } catch (e) { fails.push('Could not run ' + f + ': ' + e.message); } });
+var D = box.AATAA.data;
+
+var AUD = ['friends', 'family', 'strangers', 'colleagues', 'kids'];
+function text(x) { return typeof x === 'string' ? x : Array.isArray(x) ? x[0] + ' | ' + x[1] : x.t || x.q || x.title; }
+function checkDeck(name, arr, o) {
+  o = o || {};
+  ok(Array.isArray(arr) && arr.length >= (o.min || 10), name + ' is missing or too small (' + (arr && arr.length) + ')');
+  if (!Array.isArray(arr)) return;
+  var seen = {};
+  arr.forEach(function (x) {
+    var t = text(x);
+    ok(typeof t === 'string' && t.trim().length >= 2, name + ' has an empty or broken item: ' + JSON.stringify(x));
+    if (typeof t !== 'string') return;
+    var k = t.toLowerCase().replace(/\s+/g, ' ').trim();
+    ok(!seen[k], name + ' has a duplicate: "' + t + '"');
+    seen[k] = 1;
+    warn(t.length <= 160, name + ' has a very long item (' + t.length + ' chars): "' + t.slice(0, 60) + '…"');
+    warn(!/undefined|\[object|NaN/.test(t), name + ' has junk text: "' + t + '"');
+    if (x && typeof x === 'object' && !Array.isArray(x)) {
+      ok(x.m === undefined || x.m === 1 || x.m === 2, name + ' has a bad age tier (m) on "' + t + '"');
+      (x.a || []).forEach(function (a) { ok(AUD.indexOf(a) >= 0, name + ' has an unknown audience "' + a + '" on "' + t + '"'); });
+    }
+    if (Array.isArray(x)) {
+      ok(x.length >= 2 && x[0] && x[1], name + ' has a broken pair: ' + JSON.stringify(x));
+      (x[3] || []).forEach(function (a) { ok(AUD.indexOf(a) >= 0, name + ' has an unknown audience "' + a + '" on "' + t + '"'); });
+    }
+  });
+}
+checkDeck('likely', D.likely, { min: 60 });
+checkDeck('wyr', D.wyr, { min: 60 });
+checkDeck('never', D.never, { min: 60 });
+checkDeck('rank', D.rank, { min: 25 });
+checkDeck('tod.truths', D.tod && D.tod.truths, { min: 60 });
+checkDeck('tod.dares', D.tod && D.tod.dares, { min: 40 });
+checkDeck('tod.chaos', D.tod && D.tod.chaos, { min: 20 });
+checkDeck('riddles', (D.riddles || []).map(function (r) { return { t: r.q }; }), { min: 40 });
+(D.riddles || []).forEach(function (r) { ok(r.a && String(r.a).trim(), 'riddle has no answer: ' + r.q); });
+checkDeck('mystery', (D.mystery || []).map(function (m) { return { t: m.title }; }), { min: 10 });
+(D.mystery || []).forEach(function (m) {
+  ok(m.story && m.solution && Array.isArray(m.hints) && m.hints.length > 0, 'mystery story is incomplete: ' + m.title);
+});
+checkDeck('bomb.cats', D.bomb && D.bomb.cats, { min: 40 });
+checkDeck('bomb.forfeits', D.bomb && D.bomb.forfeits, { min: 15 });
+checkDeck('daily', (D.daily || []).map(function (t) { return { t: typeof t === 'string' ? t : t.twist || JSON.stringify(t) }; }), { min: 15 });
+Object.keys(D.words || {}).forEach(function (k) {
+  ok(D.words[k].label && D.words[k].emoji, 'word category "' + k + '" needs a label and emoji');
+  ok((D.words[k].pairs || []).length >= 8, 'word category "' + k + '" has too few pairs');
+  (D.words[k].pairs || []).forEach(function (p) { ok(p.length === 2 && p[0] !== p[1], 'bad word pair in ' + k + ': ' + JSON.stringify(p)); });
+});
+Object.keys(D.charades || {}).forEach(function (k) {
+  checkDeck('charades.' + k, (D.charades[k].words || []).map(function (w) { return { t: w }; }), { min: 15 });
+});
+Object.keys(D.packs || {}).forEach(function (k) {
+  var names = (D.packs[k].names || []).map(function (n) { return n[0]; });
+  ok(names.length >= 12, 'nickname pack "' + k + '" needs at least 12 names (the app supports 12 players)');
+  ok(new Set(names).size === names.length, 'nickname pack "' + k + '" has duplicate names');
+});
+
+/* every audience must be able to play with a full-size deck of the prompt games */
+AUD.forEach(function (aud) {
+  function pool(arr, age) {
+    return arr.filter(function (x) {
+      var m = typeof x === 'string' ? 0 : (Array.isArray(x) ? (x[2] || 0) : (x.m || 0));
+      var a = Array.isArray(x) ? x[3] : (typeof x === 'string' ? null : x.a);
+      return m <= age && (!a || a.indexOf(aud) >= 0);
+    }).length;
+  }
+  var age = aud === 'kids' ? 0 : 1;
+  ok(pool(D.tod.truths, age) >= 30, 'Truth or Dare has fewer than 30 truths for ' + aud);
+  ok(pool(D.tod.dares, age) >= 25, 'Truth or Dare has fewer than 25 dares for ' + aud);
+  ok(pool(D.wyr, age) >= 30, 'Would You Rather has fewer than 30 pairs for ' + aud);
+  if (aud !== 'kids') ok(pool(D.never, age) >= 30, 'Never Have I Ever has fewer than 30 for ' + aud);
+});
+
+/* ---------- 4. every game is complete ---------- */
+var games = box.AATAA.games = [];
+scripts.filter(function (f) { return /^js\/games\//.test(f); }).forEach(function (f) {
+  try { vm.runInContext(read(f).replace(/window\.AATAA/g, 'AATAA'), ctx, { filename: f }); } catch (e) { fails.push('Could not load ' + f + ': ' + e.message); }
+});
+var core = read('js/core.js'), VIBES = ['funny', 'brainy', 'teasing', 'active', 'sneaky', 'chill', 'deep'], ids = {};
+ok(games.length >= 12, 'Expected at least 12 games, found ' + games.length);
+games.forEach(function (g) {
+  ok(!ids[g.id], 'two games share the id ' + g.id); ids[g.id] = 1;
+  ['id', 'name', 'emoji', 'tagline'].forEach(function (k) { ok(g[k], g.id + ' is missing ' + k); });
+  ok(typeof g.start === 'function', g.id + ' has no start()');
+  ok(g.min >= 2 && g.max <= 12 && g.min <= g.max, g.id + ' has a bad player range');
+  ok(Array.isArray(g.mins) && g.mins[0] < g.mins[1], g.id + ' has bad minutes');
+  ok([1, 2, 3].indexOf(g.energy) >= 0, g.id + ' needs energy 1, 2 or 3');
+  ok(Array.isArray(g.rules) && g.rules.length === 3, g.id + ' should have exactly 3 how-to-play steps');
+  (g.tags || []).forEach(function (t) { ok(VIBES.indexOf(t) >= 0, g.id + ' has an unknown vibe tag "' + t + '"'); });
+  ok(new RegExp('\\b' + g.id + ':\\s*\\[').test(core), g.id + ' has no colour in A.accents (js/core.js)');
+});
+[1, 2, 3].forEach(function (e) { ok(games.some(function (g) { return g.energy === e; }), 'no game has energy ' + e + ' (the lineup needs all three)'); });
+
+/* ---------- 5. brand guardrails (from the project notes) ---------- */
+var userFacing = ['index.html', 'manifest.webmanifest', 'README.md'].concat(scripts);
+userFacing.forEach(function (f) {
+  var t = read(f);
+  ok(!/\baat?aa?\b[^.\n]{0,30}\b(means?|stands? for|=|is the (?:kannada|hindi|telugu) word)\b[^.\n]{0,30}\bgame\b/i.test(t), 'Brand rule broken in ' + f + ': do not say AATAA/Aata "means game" in any language');
+});
+
+/* ---------- report ---------- */
+console.log('\nAATAA check: ' + passed + ' checks passed, ' + fails.length + ' failed, ' + warns.length + ' warnings');
+warns.slice(0, 15).forEach(function (w) { console.log('  warn  ' + w); });
+fails.slice(0, 40).forEach(function (f) { console.log('  FAIL  ' + f); });
+if (fails.length > 40) console.log('  …and ' + (fails.length - 40) + ' more');
+process.exit(fails.length ? 1 : 0);

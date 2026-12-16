@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AATAA smoke test (running…)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:20px;background:#0f0b1f;color:#eee;display:grid;grid-template-columns:minmax(300px,1fr) 410px;gap:24px;align-items:start}
+  h1{margin:0 0 4px;font-size:22px} .sub{color:#a8a0d0;margin:0 0 14px}
+  #sum{font-size:18px;font-weight:700;padding:12px 14px;border-radius:12px;background:#1d1546;margin-bottom:14px}
+  #sum.pass{background:#0f3d2b;color:#6ff0b0} #sum.fail{background:#4a1420;color:#ff9aa8}
+  ul{list-style:none;margin:0;padding:0} li{padding:3px 0;border-bottom:1px solid #ffffff12} li.f{color:#ff9aa8;font-weight:600}
+  li.h{margin-top:14px;border:0;color:#ffd23f;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:12px}
+  small{color:#a8a0d0} iframe{width:390px;height:800px;border:1px solid #ffffff22;border-radius:18px;background:#000}
+  code{background:#ffffff14;padding:1px 5px;border-radius:5px}
+</style></head><body>
+<div>
+  <h1>AATAA smoke test</h1>
+  <p class="sub">Plays every game for every kind of crowd in the real app (right) and checks nothing breaks. Serve the folder (<code>python -m http.server 8080</code>) and open <code>/tests/smoke.html</code>. Your saved prefs are backed up and restored.</p>
+  <div id="sum">Running…</div>
+  <ul id="out"></ul>
+</div>
+<iframe id="app" src="../index.html" title="app under test"></iframe>
+
+<script>
+(function () {
+  var out = document.getElementById('out'), sum = document.getElementById('sum'), frame = document.getElementById('app');
+  var pass = 0, fail = 0, failures = [], W, A, D, errors = [];
+  window.__smoke = { done: false, pass: 0, fail: 0, failures: [] };
+
+  function head(t) { var li = document.createElement('li'); li.className = 'h'; li.textContent = t; out.appendChild(li); }
+  function check(ok, name, detail) {
+    if (ok) pass++; else { fail++; failures.push(name + (detail ? ' → ' + detail : '')); }
+    if (!ok) { var li = document.createElement('li'); li.className = 'f'; li.textContent = '✗ ' + name + (detail ? ' → ' + detail : ''); out.appendChild(li); }
+  }
+  function note(t) { var li = document.createElement('li'); li.innerHTML = '<small>' + t + '</small>'; out.appendChild(li); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  // this page shares localStorage with the real app on the same address, so back it up and put it back afterwards
+  var backup = {};
+  Object.keys(localStorage).forEach(function (k) { if (k.indexOf('aataa.') === 0) backup[k] = localStorage.getItem(k); });
+  function restore() {
+    Object.keys(localStorage).forEach(function (k) { if (k.indexOf('aataa.') === 0) localStorage.removeItem(k); });
+    Object.keys(backup).forEach(function (k) { localStorage.setItem(k, backup[k]); });
+  }
+
+  var AUD = ['friends', 'family', 'strangers', 'colleagues', 'kids'];
+  var BLOCK = { kids: ['never', 'rank', 'mystery'], strangers: ['rank'] };
+  var BADTEXT = /undefined|\[object|NaN|null\b/;
+
+  function screenText() { return (W.document.querySelector('#app') || {}).innerText || ''; }
+  function setCrowd(who, age, count) {
+    A.S.who = who; A.S.age = age; A.S.count = count; A.S.vibes = []; A.S.time = 30;
+    A.S.players = []; A.makePlayers(); A.night = null; A.cur = null;
+  }
+  function q(sel) { return W.document.querySelector(sel); }
+  function click(sel) { var e = typeof sel === 'string' ? q(sel) : sel; if (e) e.click(); return !!e; }
+
+  frame.addEventListener('load', function () { setTimeout(run, 600); });
+
+  async function run() {
+    try { await suite(); } catch (e) { check(false, 'The test itself crashed', e && e.message); }
+    restore();
+    window.__smoke = { done: true, pass: pass, fail: fail, failures: failures };
+    sum.className = fail ? 'fail' : 'pass';
+    sum.textContent = (fail ? '✗ ' + fail + ' problem' + (fail > 1 ? 's' : '') + ' found' : '✓ All good') + ' · ' + pass + ' checks passed';
+    document.title = (fail ? '✗ FAIL' : '✓ PASS') + ' · AATAA smoke test';
+  }
+
+  async function suite() {
+    W = frame.contentWindow; A = W.AATAA; D = W.document;
+    if (!A) { check(false, 'The app did not load (window.AATAA is missing)'); return; }
+    W.addEventListener('error', function (e) { errors.push(e.message); });
+    W.addEventListener('unhandledrejection', function (e) { errors.push(String(e.reason)); });
+    // keep the test silent and fast
+    A.beep = A.sfx = A.buzz = A.jingle = A.say = function () {};
+    A.countdown = function (el, from, done) { if (done) done(); };
+    A.confetti = function () {};
+    W.confirm = function () { return true; };
+    var realTimeout = A.timeout;
+    function fast(on) {
+      A.timeout = on ? function (fn) { var id = W.setTimeout(fn, 3); A.cleanups.push(function () { W.clearTimeout(id); }); return id; } : realTimeout;
+    }
+
+    /* 1. the app and its games exist */
+    head('1. Boot');
+    check(A.games.length >= 12, 'At least 12 games registered', 'found ' + A.games.length);
+    var ids = {}; A.games.forEach(function (g) { check(!ids[g.id], 'Unique game id ' + g.id); ids[g.id] = 1; });
+    check(!!q('.home'), 'Home screen shows on load');
+    check(errors.length === 0, 'No script errors at load', errors.join(' | '));
+
+    /* 2. the recommender never breaks its own rules */
+    head('2. Lineups (recommender)');
+    var recRuns = 0;
+    AUD.forEach(function (who) {
+      [2, 3, 4, 6, 8, 12].forEach(function (n) {
+        ['teen', 'young', 'adult', 'mixed'].forEach(function (age) {
+          setCrowd(who, age, n); A.seen = [];
+          var picks = A.recommend(), idset = {}; recRuns++;
+          check(picks.length >= 2, who + ' · ' + n + ' people · ' + age + ': at least 2 games suggested', 'got ' + picks.length);
+          picks.forEach(function (p) {
+            check(!idset[p.g.id], who + ' · ' + n + ': ' + p.g.id + ' is suggested only once'); idset[p.g.id] = 1;
+            check(n >= p.g.min && n <= p.g.max, who + ' · ' + n + ': ' + p.g.id + ' fits the group size');
+            check((BLOCK[who] || []).indexOf(p.g.id) < 0, who + ' · ' + n + ': ' + p.g.id + ' is not allowed for ' + who);
+          });
+        });
+      });
+    });
+    note(recRuns + ' lineups built');
+
+    /* 3. every game starts and runs for every crowd */
+    head('3. Every game, every crowd');
+    var combos = [];
+    AUD.forEach(function (who) { [2, 5, 12].forEach(function (n) { combos.push([who, 'young', n]); }); });
+    ['teen', 'adult', 'mixed'].forEach(function (age) { combos.push(['friends', age, 5]); });
+    var starts = 0;
+    for (var ci = 0; ci < combos.length; ci++) {
+      var c = combos[ci];
+      for (var gi = 0; gi < A.games.length; gi++) {
+        var g = A.games[gi];
+        setCrowd(c[0], c[1], c[2]);
+        if (!A.fits(g)) continue;
+        var tag = g.id + ' · ' + c[0] + ' · ' + c[1] + ' · ' + c[2] + ' people';
+        errors.length = 0;
+        try {
+          A.cur = g; g.start(); starts++;
+          await sleep(25);
+          for (var k = 0; k < 3; k++) {
+            var b = q('.screen .btn.primary:not(:disabled)');
+            if (!b || /Leave|Finish/i.test(b.innerText)) break;
+            b.click(); await sleep(25);
+          }
+          var t = screenText();
+          check(t.trim().length > 5, tag + ': the screen has content');
+          check(!BADTEXT.test(t), tag + ': no broken text (undefined / NaN / [object])', (t.match(BADTEXT) || [])[0]);
+          check(!!q('#pause') && !q('#pause').hidden, tag + ': the pause button is available');
+        } catch (e) { check(false, tag + ': crashed on start', e.message); }
+        check(errors.length === 0, tag + ': no script errors', errors.join(' | '));
+        A.cleanup(); A.cur = null;
+      }
+    }
+    note(starts + ' game starts played');
+
+    /* 4. setup wizard, for each kind of crowd */
+    head('4. Setup flow');
+    async function walk(who, tileText) {
+      A.night = null; A.cur = null; A.picks = null; A.S.who = 'friends'; A.S.age = 'young'; A.S.vibes = []; A.S.time = 30; A.S.count = 5;
+      A.S.players = []; A.makePlayers(); A.showHome(); await sleep(30);
+      click('#start'); await sleep(40);
+      check(!!q('#names'), who + ': setup offers the "real names" link');
+      click('#next'); await sleep(40);
+      var tiles = [].slice.call(W.document.querySelectorAll('.tile'));
+      var t = tiles.filter(function (x) { return x.innerText.indexOf(tileText) >= 0; })[0];
+      check(!!t, who + ': the "' + tileText + '" option exists'); if (t) t.click();
+      var segs = W.document.querySelectorAll('.prog .seg').length;
+      check(segs === (who === 'kids' ? 4 : 5), who + ': progress bar has the right number of steps', 'got ' + segs);
+      click('#next'); await sleep(40);
+      if (who !== 'kids') { click('#next'); await sleep(40); }          // age step
+      click('#next'); await sleep(40);                                     // vibe step
+      click('#next'); await sleep(2200);                                   // time step → "reading the room" → lineup
+      check(!!q('.lineup'), who + ': the lineup screen appears');
+      check(W.document.querySelectorAll('[data-play]').length >= 3, who + ': the lineup has playable games');
+      check(W.document.querySelectorAll('[data-swap]').length === (A.picks || []).length, who + ': every card has a Swap button');
+      var hasPersonal = !!q('#personal');
+      check(hasPersonal === !(who === 'strangers' || who === 'kids'), who + ': "Make it personal" shows only when it makes sense');
+      var before = A.picks.map(function (p) { return p.g.id; }).join(',');
+      var swapped = A.swap(0); A.showPicks(); await sleep(30);
+      check(!swapped || A.picks.map(function (p) { return p.g.id; }).join(',') !== before, who + ': Swap changes the game');
+      errors.length || check(true, who + ': no script errors in setup');
+    }
+    fast(true);
+    await walk('friends', 'Close friends'); await walk('family', 'Family'); await walk('strangers', 'Just met');
+    await walk('colleagues', 'Colleagues'); await walk('kids', 'Kids');
+    fast(false);
+    check(errors.length === 0, 'No script errors during setup', errors.join(' | '));
+
+    /* 5. Truth or Dare: fair turns, no repeats, Done unlocks */
+    head('5. Truth or Dare fairness');
+    errors.length = 0; setCrowd('friends', 'young', 5); fast(true); A.resetMemory();
+    var tod = A.games.filter(function (x) { return x.id === 'tod'; })[0]; A.cur = tod; tod.start();
+    var hot = {}, truths = [], sawLocked = false;
+    for (var s = 0; s < 30; s++) {
+      await sleep(15); click('#spin');
+      for (var w = 0; w < 300 && !q('[data-k]'); w++) await sleep(8);
+      var who = q('h1').innerText; hot[who] = (hot[who] || 0) + 1;
+      click('[data-k="' + (s % 2 ? 'dare' : 'truth') + '"]'); await sleep(10);
+      var dn = q('#done'); if (dn && dn.disabled) sawLocked = true;
+      if (s % 2 === 0) truths.push(q('.prompt b').innerText);
+      for (var w2 = 0; w2 < 400 && q('#done') && q('#done').disabled; w2++) await sleep(8);
+      click('#done');
+    }
+    fast(false);
+    var counts = Object.keys(hot).map(function (k) { return hot[k]; });
+    check(counts.length === 5 && counts.every(function (n) { return n === 6; }), 'Every one of 5 players gets exactly 6 turns in 30 spins', JSON.stringify(hot));
+    check(new Set(truths).size === truths.length, 'No truth repeats within a game');
+    check(sawLocked, 'Done is locked for a few seconds so turns cannot be skipped');
+    check(errors.length === 0, 'No script errors in Truth or Dare', errors.join(' | '));
+
+    /* 6. Imposter: nobody is imposter twice before everyone has been once */
+    head('6. Imposter fairness');
+    errors.length = 0; setCrowd('friends', 'young', 5); fast(true);
+    var imp = A.games.filter(function (x) { return x.id === 'imposter'; })[0]; A.cur = imp; imp.start(); await sleep(40);
+    click('[data-g="mode"][data-v="clueless"]');
+    var seq = [], cur = [];
+    A.passAround = function (players, secret, done) {
+      cur = players.map(function (p, i) { return secret(p, i).indexOf('IMPOSTER') >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
+      seq.push(cur[0]); done();
+    };
+    for (var d = 0; d < 10; d++) {
+      click('#go') || click('#again'); await sleep(40);
+      click('#vote'); await sleep(30);
+      var chip = q('.pchip[data-i="' + cur[0] + '"]'); if (chip) chip.click(); await sleep(40);
+    }
+    fast(false);
+    var seen5 = {}; seq.slice(0, 5).forEach(function (i) { seen5[i] = 1; });
+    check(seq.length === 10, 'Played 10 imposter rounds', 'got ' + seq.length);
+    check(Object.keys(seen5).length === 5, 'The first 5 rounds pick 5 different imposters', seq.slice(0, 5).join(','));
+    check(errors.length === 0, 'No script errors in Imposter', errors.join(' | '));
+
+    /* 7. pause really stops the clock */
+    head('7. Pause and timers');
+    A.render('<div>t</div>'); var ticks = [], endedAt = 0, t0 = W.performance.now();
+    A.clock(1, function (s) { ticks.push(s); }, function () { endedAt = W.performance.now() - t0; });
+    A.cur = A.games[0];
+    await sleep(300); A.setPaused(true); var frozen = ticks.length; await sleep(900);
+    check(ticks.length === frozen, 'No timer ticks while paused');
+    A.setPaused(false); await sleep(1100);
+    check(endedAt >= 1700 && endedAt < 2600, 'A 1-second timer paused for ~0.9s finishes after ~1.9s', Math.round(endedAt) + ' ms');
+    A.cur = A.games.filter(function (x) { return x.id === 'tod'; })[0]; A.render('<div>x</div>');
+    click('#pause'); await sleep(30);
+    check(!!q('#pz') && A.paused, 'The ⏸ button opens the pause sheet and pauses');
+    click('#pzok'); await sleep(30);
+    check(!q('#pz') && !A.paused, 'Resume closes the sheet and un-pauses');
+
+    /* 8. in-app dialogs (no browser pop-ups) */
+    head('8. Dialogs');
+    var got = null; A.dialog({ title: 'Rename', input: 'Cap', onOk: function (v) { got = v; } });
+    q('#dlgin').value = 'Vismay'; click('#dlgok'); await sleep(20);
+    check(got === 'Vismay' && !q('#dlg'), 'Dialog with a text box returns what was typed');
+    A.dialog({ title: 'Sure?', onOk: function () { got = 'yes'; } }); click('#dlgno'); await sleep(20);
+    check(got === 'Vismay' && !q('#dlg'), 'Cancel closes the dialog without doing anything');
+
+    /* 9. Game Night survives a reload */
+    head('9. Game Night save and resume');
+    setCrowd('friends', 'young', 5); A.S.ready = true; A.save(); A.picks = A.recommend();
+    A.nightStart(A.planNight()); await sleep(40);
+    A.night.pts[1] = 3; A.night.idx = 1; A.nightHub(); await sleep(40);
+    var planIds = A.night.plan.map(function (x) { return x.id; }).join(',');
+    A.night = null; A.showHome(); await sleep(40);
+    check(!!q('#resume'), 'Home offers "Resume Game Night" after the page forgets it');
+    click('#resume'); await sleep(60);
+    check(!!A.night && A.night.idx === 1 && A.night.pts[1] === 3 && A.night.plan.map(function (x) { return x.id; }).join(',') === planIds, 'Resuming restores the plan, the position and the scores');
+    A.night = null; A.nightClear();
+
+    /* 10. language / content sanity per audience */
+    head('10. Prompts per audience');
+    AUD.forEach(function (who) {
+      setCrowd(who, 'young', 5);
+      var T = A.data.tod;
+      check(A.deck(T.truths).length >= 30 && A.deck(T.dares).length >= 25, who + ': enough Truth or Dare prompts', A.deck(T.truths).length + ' truths, ' + A.deck(T.dares).length + ' dares');
+    });
+    setCrowd('strangers', 'young', 5);
+    var roomy = A.deck(A.data.tod.truths).filter(function (t) { return /friend in this room|friend would you call|swap lives/i.test(t); });
+    check(roomy.length === 0, 'Strangers never get "which friend…" questions', roomy[0]);
+    setCrowd('kids', 'adult', 5);
+    var rude = A.deck(A.data.tod.truths).concat(A.deck(A.data.tod.dares)).filter(function (t) { return /crush|dating|date\b|boss|drunk|ex\b/i.test(t); });
+    check(rude.length === 0, 'Kids never get grown-up prompts', rude[0]);
+
+    check(errors.length === 0, 'No script errors anywhere in the run', errors.join(' | '));
+  }
+})();
+</script></body></html>

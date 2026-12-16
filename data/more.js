@@ -215,7 +215,7 @@
   add(D.tod.truths, [
     "What's the most embarrassing thing you've done to impress someone?", "What's a food combination you secretly love that others find weird?",
     "Which fictional character do you relate to most?", "What's the longest you've stayed in the same clothes?", "What was your most awkward family-function moment?",
-    "What's the most random thing you've ever Googled at 3 AM?", { t: "Which friend in this room would you trust with your phone password, and why?", a: ["friends", "family"] },
+    { t: "What's the most random thing you've ever Googled at 3 AM?", a: ["friends", "family", "strangers", "colleagues"] }, { t: "Which friend in this room would you trust with your phone password, and why?", a: ["friends", "family"] },
     "What's something you're really bad at but pretend to be good at?", "What's the worst advice you've ever followed?",
     "What's a childhood habit you still haven't outgrown?", "If your life had a theme song right now, what would it be?",
     "What's the most embarrassing thing you've said to the wrong person?", "What's your biggest 'it seemed like a good idea at the time' moment?",
@@ -224,7 +224,7 @@
     "What's the last thing that made you laugh until it hurt?", "What's a secret hobby you have?", "What's the most useless talent you have?",
     "What's the worst haircut you've ever had, and who talked you into it?", "What's your biggest pet peeve about group plans?",
     { t: "If you had to swap lives with someone here for a week, who would it be?", a: ["friends", "family", "colleagues"] }, "What's the most embarrassing nickname you gave someone?",
-    "What did you want to be when you were 10?", "What's the most ridiculous excuse you've ever given a teacher or boss?",
+    "What did you want to be when you were 10?", { t: "What's the most ridiculous excuse you've ever given a teacher or boss?", a: ["friends", "family", "strangers", "colleagues"] },
     { t: "Which friend would you call first in an emergency, and which would you call last?", a: ["friends"] }, "What's a lie you told that got out of hand?",
     "What was your most embarrassing school moment?", "What's the strangest compliment you've ever received?",
     { t: "Who was your biggest crush in school?", m: 1 }, { t: "What's the most awkward first date moment you've had?", m: 1 },

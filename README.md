@@ -52,6 +52,25 @@ A custom domain is optional and is the only possible cost.
 
 > After changing any file, bump `VERSION` in `sw.js` so installed copies pick up the update.
 
+## Testing (run before every push)
+
+Two checks, no installs needed:
+
+```powershell
+node tests/check.js
+```
+
+Checks that every script is in the offline list, that `VERSION` in `sw.js` was bumped when app files changed, and that every deck and game is
+well formed (no duplicates, valid age and audience tags, enough prompts for each kind of crowd). It also guards the brand rule.
+
+```powershell
+python -m http.server 8080
+```
+
+Then open `http://localhost:8080/tests/smoke.html`. It plays every game for every kind of crowd (friends, family, just met, colleagues, kids)
+inside the real app and checks lineups, setup, fair turns, pause, dialogs and Game Night resume. The page turns green (PASS) or red (FAIL) and
+lists what broke. Your saved preferences are backed up and restored.
+
 ## Adding content
 
 | What | File |
