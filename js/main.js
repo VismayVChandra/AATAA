@@ -102,7 +102,7 @@
         '<p class="mute">Everyone gets a nickname, so it’s easy to remember who’s who.</p>' +
         '<div class="count"><button class="rbtn" id="minus" aria-label="fewer">−</button><div class="bignum" id="cnt">' + S.count + '</div><button class="rbtn" id="plus" aria-label="more">+</button></div>' +
         '<div class="bubbles" id="plist"></div>' +
-        '<p class="mute small" style="text-align:center">Tap a bubble to rename it, or <button class="link" id="names">type everyone’s real names</button></p>' +
+        '<p class="mute small" style="text-align:center">Tap a bubble to rename it, or <button class="link" id="names">✏️ use real names &amp; pick faces</button> (people love seeing their own!)</p>' +
         '<div class="packs langrow"><span class="mute small">🌐 Prompts in</span>' + A.chip('lang', 'en', 'English', A.lang() === 'en') + A.chip('lang', 'hi', 'Hinglish', A.lang() === 'hi') + '</div>' +
         '<div class="packs">' + Object.keys(A.data.packs).map(function (k) {
           var p = A.data.packs[k]; return A.chip('pack', k, p.icon + ' ' + p.label, S.pack === k);
@@ -302,16 +302,22 @@
   A.showNames = function () {
     A.cur = null;
     var fields = S.players.map(function (p, i) {
-      return '<label class="field"><span class="who">' + A.avatar(p) + '<small>Player ' + (i + 1) + '</small></span>' +
-        '<input type="text" maxlength="14" data-i="' + i + '" value="' + A.esc(p.name) + '" autocomplete="off"></label>';
+      return '<label class="field"><span class="who namepick"><button type="button" class="avbtn" data-i="' + i + '" aria-label="Change face for player ' + (i + 1) + '">' + p.emoji + '</button>' +
+        '<small>Player ' + (i + 1) + ' · tap the face to change it</small></span>' +
+        '<input type="text" maxlength="14" data-i="' + i + '" value="' + A.esc(p.name) + '" placeholder="' + A.esc(p.name) + '" autocomplete="off"></label>';
     }).join('');
     A.render(
-      '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Optional</p>' +
-      '<h1>Real <span class="grad">names</span></h1>' +
-      '<p class="mute">Prefer first names to nicknames? Type them here. Leave one as it is to keep the nickname.</p></div>' +
+      '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Make it yours</p>' +
+      '<h1>What should we <span class="grad">call everyone?</span></h1>' +
+      '<p class="mute">People love seeing their own name on the screen. Type real names, pick a face for each person, or leave a nickname as it is.</p></div>' +
       '<div class="stack">' + fields + '</div>' +
-      '<div class="cta"><button class="btn primary big" id="savenames">Save names</button></div>',
+      '<div class="cta"><button class="btn primary big" id="savenames">Lock in the squad 🎉</button></div>',
       {
+        '.avbtn': function (e, el) {
+          var p = S.players[+el.dataset.i], next = A.avatarChoices(S.players)[0];
+          if (!next) return;
+          p.emoji = next; el.textContent = next; A.beep(660, 50); A.buzz(15);
+        },
         '#savenames': function () {
           var seen = {};
           A.$$('input[data-i]').forEach(function (inp) {
@@ -320,6 +326,8 @@
             seen[v.toLowerCase()] = 1; p.name = v;
           });
           A.save(); wizard(0);
+          A.toast('Squad locked in! 🎉 ' + S.players.slice(0, 4).map(function (p) { return p.emoji + ' ' + p.name; }).join(', ') + (S.players.length > 4 ? '…' : ''));
+          A.sfx('win');
         }
       },
       { back: function () { wizard(0); }, title: 'Real names', mode: 'app' }

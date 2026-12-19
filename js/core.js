@@ -205,6 +205,36 @@
   A.addPlayerBtn = function () {
     return A.S.players.length < A.MAXP ? '<button class="btn ghost" id="addp">➕ A friend just walked in</button>' : '';
   };
+  var FUN_TITLES = ['the Chaos Captain', 'the Snack Inspector', 'the Meme Lord', 'the Plot Twist', 'the Vibe Curator', 'the Main Character',
+    'the Gossip Radar', 'the Last-Minute Legend', 'the Party Starter', 'the Lone Brain Cell', 'the Lie Detector', 'the Dark Horse', 'the Guest of Honour'];
+  A.funTitle = function (name) { return name + ' ' + A.pick(FUN_TITLES); };
+  function welcomeLine(name) {
+    var hi = A.lang && A.lang() === 'hi';
+    return A.pick(hi
+      ? [name + ' aa gaya! Ab maza double 🎉', name + ' ki entry ho gayi! 🔥', 'Sab normal raho. ' + name + ' aa gaye hain 😎']
+      : [name + ' has entered the chat 💬', 'Everyone act normal. ' + name + ' is here 😎', name + ' just raised the fun average 📈', 'Plot twist: ' + name + ' showed up! 🎉']);
+  }
+  // emojis a friend can pick: unused ones from the pack first, plus some always-fun extras
+  A.avatarChoices = function (ps) {
+    var used = {}; ps.forEach(function (p) { used[p.emoji] = 1; });
+    var pk = ((A.data.packs[A.S.pack] || {}).names || []).map(function (n) { return n[1]; });
+    var extra = ['😎', '🤩', '🥳', '😈', '🦄', '🔥', '👑', '🍕', '🚀', '🌈', '🐉', '🎸'];
+    return A.shuffle(pk.concat(extra).filter(function (e, i, a) { return !used[e] && a.indexOf(e) === i; }));
+  };
+  // full-screen welcome moment for the new player: big avatar, their name in lights, confetti and the host voice
+  A.welcome = function (p) {
+    var old = A.$('#welcome'); if (old) old.parentNode.removeChild(old);
+    var d = document.createElement('div'); d.id = 'welcome'; d.className = 'sheet welcome'; d.setAttribute('role', 'dialog');
+    d.innerHTML = '<div class="sheetcard card wcard"><div class="wav">' + p.emoji + '</div><h2>' + A.L('Welcome, ', 'Swagat hai, ') + '<span class="grad">' + A.esc(p.name) + '</span>!</h2>' +
+      '<p class="wtitle">' + A.esc(A.funTitle(p.name)) + '</p><p class="mute">' + A.esc(welcomeLine(p.name)) + '</p>' +
+      '<button class="btn primary big" id="wgo">' + A.L('Let’s play', 'Chalo khelte hain') + '</button></div>';
+    document.body.appendChild(d);
+    function bye() { if (d.parentNode) d.parentNode.removeChild(d); }
+    A.$('#wgo').onclick = bye; d.addEventListener('click', function (e) { if (e.target === d) bye(); });
+    setTimeout(bye, 5200);
+    A.confetti(70); A.sfx('win'); A.buzz([30, 20, 30]); A.say('Welcome, ' + p.name + '!');
+  };
+
   A.addPlayer = function (after) {
     var ps = A.S.players;
     if (ps.length >= A.MAXP) { A.toast('Max ' + A.MAXP + ' players'); return; }
@@ -213,22 +243,53 @@
     ps.forEach(function (p) { usedN[p.name.toLowerCase()] = 1; usedE[p.emoji] = 1; });
     var free = pk.filter(function (n) { return !usedN[n[0].toLowerCase()] && !usedE[n[1]]; });
     var sug = free.length ? A.pick(free) : A.pick(pk.length ? pk : [['Guest', '🙂']]);
-    A.dialog({
-      title: 'Who just joined?', text: 'Type their name, or keep the nickname. They’ll be in from the next round.',
-      input: sug[0], max: 14, ok: 'Add them', cancel: 'Never mind',
-      onOk: function (v) {
-        var name = String(v || '').trim().slice(0, 14) || sug[0];
-        if (usedN[name.toLowerCase()]) { A.toast(name + ' is already playing. Try another name.'); return; }
-        var emoji = usedE[sug[1]] ? (pk.filter(function (n) { return !usedE[n[1]]; })[0] || sug)[1] : sug[1];
-        ps.push({ name: name, emoji: emoji });
-        A.S.count = ps.length; if (A.save) A.save();
-        if (A.night && A.night.active) A.fit(A.night.pts);
-        if (A.joinHook) A.joinHook();
-        if (A.nightSave) A.nightSave();
-        A.toast('Welcome, ' + name + '! ' + emoji);
-        if (after) after();
-      }
+    var avs = A.avatarChoices(ps);
+    var emoji = usedE[sug[1]] ? (avs[0] || sug[1]) : sug[1];
+    var choices = [emoji].concat(avs.filter(function (e) { return e !== emoji; })).slice(0, 9);
+    A.closeDlg();
+    var d = document.createElement('div'); d.id = 'dlg'; d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = '<div class="sheetcard card"><h3>' + A.L('Who just joined? 🎉', 'Kaun aaya hai? 🎉') + '</h3>' +
+      '<p class="mute">' + A.L('Everyone loves seeing their own name. Type it in, and pick a face!', 'Apna naam dekhna sabko pasand hai. Naam likho aur apna face chuno!') + '</p>' +
+      '<div class="joinav" id="jav">' + emoji + '</div>' +
+      '<div class="emopick" id="jemo">' + choices.map(function (e) { return '<button type="button" class="emo' + (e === emoji ? ' on' : '') + '" data-e="' + e + '" aria-label="Pick ' + e + '">' + e + '</button>'; }).join('') + '</div>' +
+      '<input type="text" id="dlgin" maxlength="14" autocomplete="off" placeholder="' + A.esc(A.L('Their name', 'Unka naam')) + '" value="">' +
+      '<p class="jprev" id="jprev" aria-live="polite"></p>' +
+      '<div class="row2"><button class="btn ghost" id="dlgno">Never mind</button><button class="btn primary" id="dlgok">' + A.L('Add them', 'Add karo') + '</button></div></div>';
+    document.body.appendChild(d);
+    var inp = A.$('#dlgin'), prev = A.$('#jprev');
+    function paint() {
+      var v = inp.value.trim();
+      prev.innerHTML = v ? A.L('Hi, ', 'Namaste, ') + '<b>' + A.esc(v) + '</b>! 👋' : A.L('Leave it empty and we’ll call them ', 'Khaali chhodo to hum bulayenge ') + '<b>' + A.esc(sug[0]) + '</b>';
+    }
+    paint(); inp.addEventListener('input', paint);
+    A.$$('.emo', d).forEach(function (b) {
+      b.onclick = function () {
+        emoji = b.dataset.e; A.$('#jav').textContent = emoji;
+        A.$$('.emo', d).forEach(function (x) { x.classList.toggle('on', x === b); });
+        A.beep(660, 50);
+      };
     });
+    function yes() {
+      var name = inp.value.trim().slice(0, 14) || sug[0];
+      if (usedN[name.toLowerCase()]) {
+        prev.innerHTML = '<span class="err">' + A.esc(name) + A.L(' is already playing. Try another name!', ' pehle se khel raha hai. Koi aur naam try karo!') + '</span>';
+        inp.focus(); inp.select(); return;
+      }
+      var p = { name: name, emoji: emoji };
+      A.closeDlg();
+      ps.push(p);
+      A.S.count = ps.length; if (A.save) A.save();
+      if (A.night && A.night.active) A.fit(A.night.pts);
+      if (A.joinHook) A.joinHook();
+      if (A.nightSave) A.nightSave();
+      if (after) after();
+      A.welcome(p);
+    }
+    A.$('#dlgok').onclick = yes;
+    A.$('#dlgno').onclick = A.closeDlg;
+    d.addEventListener('click', function (e) { if (e.target === d) A.closeDlg(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') A.closeDlg(); else if (e.key === 'Enter') { e.preventDefault(); yes(); } });
+    inp.focus();
   };
 
   A.dialog = function (o) {

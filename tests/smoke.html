@@ -286,8 +286,16 @@
     var rk = A.games.filter(function (x) { return x.id === 'rank'; })[0]; A.cur = rk; A.joinHook = null; rk.start(); await sleep(40);
     click('#end'); await sleep(60);
     check(A.$$('.board li, .pod').length === 4, 'Results screen lists 4 players before the friend joins', A.$$('.board li, .pod').length + '');
-    click('#addp'); await sleep(40); q('#dlgin').value = 'Kiran'; click('#dlgok'); await sleep(60);
+    click('#addp'); await sleep(40);
+    var pickBtn = q('.emo:not(.on)'), pickedE = pickBtn && pickBtn.dataset.e;
+    check(A.$$('.emo').length >= 6 && !!pickBtn, 'The add-a-friend sheet offers a row of faces to pick from');
+    pickBtn.click(); check(q('#jav').textContent === pickedE, 'Picking a face shows it big in the sheet');
+    q('#dlgin').value = 'Kiran'; q('#dlgin').dispatchEvent(new W.Event('input')); check(/Kiran/.test(q('#jprev').textContent), 'Typing a name shows a friendly live preview');
+    click('#dlgok'); await sleep(60);
     check(A.$$('.board li, .pod').length === 5 && /Kiran/.test(txt()), 'Results screen shows the new friend with 0 points');
+    check(A.S.players[4].emoji === pickedE, 'The new friend keeps the face they picked');
+    check(!!q('#welcome') && /Kiran/.test(q('#welcome').textContent) && q('#welcome .wtitle').textContent.indexOf('Kiran the') === 0, 'A welcome moment greets the new friend by name with a fun title');
+    click('#wgo'); check(!q('#welcome'), 'The welcome moment can be dismissed');
     click('#again'); await sleep(60);
     check(/Round 1/.test(txt()), 'Play again restarts the game with 5 players');
     var td = A.games.filter(function (x) { return x.id === 'tod'; })[0]; A.cur = td; A.joinHook = null; td.start(); await sleep(60);
@@ -301,6 +309,14 @@
     click('#addp'); await sleep(40); q('#dlgin').value = 'Neel'; click('#dlgok'); await sleep(60);
     check(A.night.pts.length === 5 && A.S.players.length === 5, 'Game Night scoreboard grows with the new friend', A.night.pts.length + ' pts, ' + A.S.players.length + ' players');
     A.night = null;
+    // leaving the name empty keeps the nickname; the real-names screen lets people change their face
+    setCrowd('friends', 'young', 4); A.cur = rk; A.joinHook = null; rk.start(); await sleep(40); click('#end'); await sleep(50);
+    click('#addp'); await sleep(40); var nick = q('#jprev').textContent; q('#dlgin').value = ''; click('#dlgok'); await sleep(50);
+    check(A.S.players.length === 5 && nick.indexOf(A.S.players[4].name) >= 0, 'An empty name falls back to the nickname shown in the preview', A.S.players[4].name + ' / ' + nick);
+    A.showNames(); await sleep(40);
+    var av0 = q('.avbtn'), before = av0.textContent; av0.click();
+    check(q('.avbtn').textContent !== before && A.S.players[0].emoji === q('.avbtn').textContent, 'Tapping a face on the real names screen changes that player’s avatar');
+    check(/call everyone/.test(txt()), 'The real names screen has the friendly heading');
     check(errors.length === 0, 'No script errors adding friends', errors.join(' | '));
 
     /* 6c. Who Am I?: picture + name on screen, correct/pass counted, everyone gets a turn, scores shown */
