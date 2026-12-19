@@ -30,7 +30,7 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 - **Pause anywhere:** the ⏸ button in the header stops every timer (bomb fuse, charades clock, duel) and shows the rules. Timers run on the
   real clock, so they never drift, and switching apps pauses a running timer automatically. Each lineup card has a 🔄 Swap button.
 - **Skip bad prompts:** Most Likely To, Never Have I Ever, Rank Your Friends and Riddle Rush each have a ⏭ Skip button.
-- **Fair Imposter:** nobody is the imposter twice before everyone has been once.
+- **Fair Imposter:** nobody is the imposter twice before everyone has been once. Caught imposters get one last guess at the crew word (can be turned off), points add up across rounds with a scoreboard, and there are 12 word categories.
 - **Game Night survives a reload:** the plan and scoreboard are kept on the phone for 12 hours; the home screen offers “Resume Game Night”.
 - **Real names:** setup lets you type friends' real names instead of using nicknames.
 - **Updates:** phones already running an older version get a “New version ready” banner (it never reloads mid-game by itself).
@@ -87,7 +87,7 @@ lists what broke. Your saved preferences are backed up and restored.
 | "Most likely to" prompts | `data/likely.js` |
 | Would-you-rather pairs | `data/wyr.js` |
 | Riddles | `data/riddles.js` |
-| Imposter word pairs | `data/words.js` |
+| Imposter word pairs | `data/words.js`, `data/words2.js` |
 | Bomb categories + forfeits | `data/bomb.js` |
 | Charades decks | `data/charades.js` |
 | Mystery stories | `data/mystery.js` |

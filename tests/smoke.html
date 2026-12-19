@@ -51,6 +51,7 @@
     A.S.players = []; A.makePlayers(); A.night = null; A.cur = null;
   }
   function q(sel) { return W.document.querySelector(sel); }
+  function txt() { return W.document.body.textContent.replace(/\s+/g, ' '); }
   function click(sel) { var e = typeof sel === 'string' ? q(sel) : sel; if (e) e.click(); return !!e; }
 
   frame.addEventListener('load', function () { setTimeout(run, 600); });
@@ -224,12 +225,44 @@
       click('#go') || click('#again'); await sleep(40);
       click('#vote'); await sleep(30);
       var chip = q('.pchip[data-i="' + cur[0] + '"]'); if (chip) chip.click(); await sleep(40);
+      click('#miss'); await sleep(30);          // caught imposter gets a last guess, which misses here
     }
     fast(false);
     var seen5 = {}; seq.slice(0, 5).forEach(function (i) { seen5[i] = 1; });
     check(seq.length === 10, 'Played 10 imposter rounds', 'got ' + seq.length);
     check(Object.keys(seen5).length === 5, 'The first 5 rounds pick 5 different imposters', seq.slice(0, 5).join(','));
     check(errors.length === 0, 'No script errors in Imposter', errors.join(' | '));
+
+    /* 6b. Imposter: last-chance guess, scores across rounds, rematch settings */
+    head('6b. Imposter scoring and last guess');
+    errors.length = 0; setCrowd('friends', 'young', 4); fast(true);
+    A.cur = imp; imp.start(); await sleep(40);
+    var impIdx = -1;
+    A.passAround = function (players, secret, done) {
+      impIdx = players.map(function (p, i) { return secret(p, i).indexOf('IMPOSTER') >= 0 ? i : -1; }).filter(function (i) { return i >= 0; })[0]; done();
+    };
+    click('[data-g="mode"][data-v="clueless"]');
+    function accuse(i) { var c = q('.pchip[data-i="' + i + '"]'); if (c) c.click(); }
+    // Round 1: caught, guess right -> imposter steals the win (+2)
+    click('#go'); await sleep(40); click('#vote'); await sleep(30); accuse(impIdx); await sleep(40);
+    check(!!q('#steal') && !!q('#miss'), 'A caught imposter gets a last-chance guess screen');
+    click('#steal'); await sleep(40);
+    check(/Stolen/.test(txt()), 'Stealing the win shows the imposter wins');
+    var firstImp = impIdx;
+    check(new RegExp('Scores after round 1').test(txt()), 'Scoreboard shows after round 1');
+    // Round 2: caught, guess wrong -> crew wins (+1 each non-imposter)
+    click('#again'); await sleep(40); click('#vote'); await sleep(30); accuse(impIdx); await sleep(40); click('#miss'); await sleep(40);
+    check(/The crew wins/.test(txt()) && /Scores after round 2/.test(txt()), 'Missing the guess means the crew wins, scoreboard updates');
+    var pts = A.$$('.tally .pchip').map(function (e) { return e.textContent.replace(/\s+/g, ' '); }).join('|');
+    check(A.$$('.tally .pchip').length === 4, 'Scoreboard lists all 4 players', pts);
+    var total = 0; A.$$('.tally .pchip').forEach(function (e) { total += +(e.textContent.match(/(\d+)\s*$/) || [0, 0])[1]; });
+    check(total === 2 + 3, 'Points add up: imposter steal +2, then crew win +1 x 3 = 5', 'total ' + total);
+    // change settings, turn the guess off: caught means crew wins immediately
+    click('#settings'); await sleep(40); click('[data-g="guess"][data-v="off"]'); click('#go'); await sleep(40);
+    click('#vote'); await sleep(30); accuse(impIdx); await sleep(40);
+    check(!q('#steal') && /The crew wins/.test(txt()), 'With the guess turned off the crew wins immediately');
+    check(errors.length === 0, 'No script errors in Imposter scoring', errors.join(' | '));
+    fast(false);
 
     /* 7. pause really stops the clock */
     head('7. Pause and timers');
