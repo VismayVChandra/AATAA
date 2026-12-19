@@ -13,7 +13,7 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
   (3/2/1 points per game, or tap an MVP) with a champion card at the end.
 - **Make it personal:** one inside joke per friend (“is most likely to…”) that appears in Most Likely To and Truth or Dare.
 - **No repeats:** prompts a phone has already shown come last (hashes only, stored in `localStorage`, key `aataa.mem`).
-- **14 games**, including **Don't Say It** (describe the word without the 4 banned ones, friends shout BUZZ if you slip) and **Draw & Pass**
+- **15 games**, including **Who Am I?** (phone on your forehead, friends see the emoji picture and name and give clues or yes/no answers; decks: places, famous people, characters, everyday stuff, animals, food, jobs), including **Don't Say It** (describe the word without the 4 banned ones, friends shout BUZZ if you slip) and **Draw & Pass**
   (a drawing version of telephone: draw, guess, draw, guess, then a reveal of how the word changed along the way).
 - **Occasion packs:** an optional setup step (hostel night, road trip, team outing, wedding and functions, festival night, house party; the
   default is "Just hanging out"). It nudges which games are suggested (a road trip avoids games that need a table), mixes prompts written for
@@ -95,6 +95,7 @@ lists what broke. Your saved preferences are backed up and restored.
 | Nickname packs (Avengers…) | `data/packs.js` |
 | Don't Say It cards (word + 4 banned words) | `data/forbidden.js` |
 | Draw & Pass words | `data/draw.js` |
+| Who Am I? cards | `data/whoami.js` (`[emoji, name]` pairs) |
 | Rank Your Friends prompts | `data/rank.js` |
 | Never Have I Ever statements | `data/never.js` |
 | Two Truths & a Lie topic nudges | `data/twotruths.js` |

@@ -230,7 +230,7 @@
   A.accents = {
     likely: ['#ff4d8d', '#ff9a3c'], wyr: ['#5b8cff', '#a855f7'], riddles: ['#2ee6c5', '#5b8cff'],
     imposter: ['#a855f7', '#ff4d8d'], mystery: ['#ffd23f', '#ff8a3c'], tod: ['#ff4d8d', '#8b5cf6'],
-    bomb: ['#ff5468', '#ff9a3c'], charades: ['#34d399', '#2ee6c5'],
+    bomb: ['#ff5468', '#ff9a3c'], charades: ['#34d399', '#2ee6c5'], whoami: ['#5b8cff', '#2ee6c5'],
     twotruths: ['#ffd23f', '#ff4d8d'], rank: ['#a855f7', '#5b8cff'], never: ['#ff9a3c', '#ff4d8d'], reaction: ['#34d399', '#ffd23f'],
     forbidden: ['#ff5468', '#ffd23f'], drawpass: ['#2ee6c5', '#a855f7'],
     _: ['#ff4d8d', '#ff9a3c']

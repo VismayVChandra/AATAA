@@ -10,20 +10,20 @@
   var BLOCK = { kids: ['never', 'rank', 'mystery'], strangers: ['rank'] };
   var BONUS = {
     friends: {},
-    family: { charades: 3, riddles: 2, wyr: 2, bomb: 2, reaction: 1, rank: -2, never: -3, drawpass: 3, forbidden: 2 },
-    strangers: { twotruths: 4, wyr: 2, riddles: 2, imposter: 2, charades: 2, mystery: 1, likely: -5, tod: -1, forbidden: 3, drawpass: 3 },
-    colleagues: { twotruths: 3, riddles: 2, imposter: 2, wyr: 2, charades: 2, bomb: 1, likely: -3, rank: -4, tod: -1, never: -2, forbidden: 3, drawpass: 3 },
-    kids: { riddles: 3, charades: 3, reaction: 3, bomb: 2, wyr: 2, imposter: 1, likely: -2, drawpass: 4, forbidden: 2 }
+    family: { whoami: 3, charades: 3, riddles: 2, wyr: 2, bomb: 2, reaction: 1, rank: -2, never: -3, drawpass: 3, forbidden: 2 },
+    strangers: { whoami: 2, twotruths: 4, wyr: 2, riddles: 2, imposter: 2, charades: 2, mystery: 1, likely: -5, tod: -1, forbidden: 3, drawpass: 3 },
+    colleagues: { whoami: 2, twotruths: 3, riddles: 2, imposter: 2, wyr: 2, charades: 2, bomb: 1, likely: -3, rank: -4, tod: -1, never: -2, forbidden: 3, drawpass: 3 },
+    kids: { whoami: 3, riddles: 3, charades: 3, reaction: 3, bomb: 2, wyr: 2, imposter: 1, likely: -2, drawpass: 4, forbidden: 2 }
   };
   /* The occasion nudges games too: a road trip has no table for a duel, a team outing wants work-safe icebreakers. */
   var OCC_BONUS = {
     any: {},
-    hostel: { tod: 3, never: 3, imposter: 3, likely: 2, bomb: 2, twotruths: 2, rank: 1, reaction: -2 },
-    roadtrip: { riddles: 3, wyr: 3, forbidden: 3, mystery: 3, likely: 2, twotruths: 2, never: 1, reaction: -8, charades: -5, drawpass: -2 },
-    team: { forbidden: 3, drawpass: 3, twotruths: 3, riddles: 2, wyr: 2, charades: 2, imposter: 2, tod: -2, never: -3, rank: -3 },
-    wedding: { charades: 4, forbidden: 3, wyr: 2, twotruths: 2, riddles: 2, bomb: 2, drawpass: 1, tod: -1, never: -2 },
-    festival: { charades: 3, riddles: 3, forbidden: 2, drawpass: 2, wyr: 2, bomb: 1, likely: 1 },
-    party: { charades: 3, bomb: 3, tod: 3, reaction: 2, likely: 2, forbidden: 2, never: 1, riddles: -2, mystery: -3 }
+    hostel: { whoami: 2, tod: 3, never: 3, imposter: 3, likely: 2, bomb: 2, twotruths: 2, rank: 1, reaction: -2 },
+    roadtrip: { whoami: -4, riddles: 3, wyr: 3, forbidden: 3, mystery: 3, likely: 2, twotruths: 2, never: 1, reaction: -8, charades: -5, drawpass: -2 },
+    team: { whoami: 2, forbidden: 3, drawpass: 3, twotruths: 3, riddles: 2, wyr: 2, charades: 2, imposter: 2, tod: -2, never: -3, rank: -3 },
+    wedding: { whoami: 3, charades: 4, forbidden: 3, wyr: 2, twotruths: 2, riddles: 2, bomb: 2, drawpass: 1, tod: -1, never: -2 },
+    festival: { whoami: 2, charades: 3, riddles: 3, forbidden: 2, drawpass: 2, wyr: 2, bomb: 1, likely: 1 },
+    party: { whoami: 3, charades: 3, bomb: 3, tod: 3, reaction: 2, likely: 2, forbidden: 2, never: 1, riddles: -2, mystery: -3 }
   };
   function allowed(g) { return (BLOCK[A.aud()] || []).indexOf(g.id) < 0; }
   A.vibeLabel = function (t) { return VIBE_LABEL[t] || t; };

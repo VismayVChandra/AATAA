@@ -137,6 +137,19 @@ Object.keys(D.words || {}).forEach(function (k) {
 Object.keys(D.charades || {}).forEach(function (k) {
   checkDeck('charades.' + k, (D.charades[k].words || []).map(function (w) { return { t: w }; }), { min: 15 });
 });
+
+/* Who Am I? cards: [emoji, name], no repeats, enough cards, mild-brand rule */
+Object.keys(D.whoami || {}).forEach(function (k) {
+  var g = D.whoami[k], items = g.items || [], seen = {};
+  ok(g.label && g.emoji, 'Who Am I? deck "' + k + '" needs a label and emoji');
+  ok(items.length >= 20, 'Who Am I? deck "' + k + '" has too few cards');
+  items.forEach(function (c) {
+    ok(Array.isArray(c) && c.length === 2 && c[0] && c[1], 'bad Who Am I? card in ' + k + ': ' + JSON.stringify(c));
+    ok(!seen[c[1].toLowerCase()], 'duplicate Who Am I? card in ' + k + ': ' + c[1]); seen[c[1].toLowerCase()] = 1;
+    ok(!/\baata\b/i.test(c[1]), 'brand rule in Who Am I? card: ' + c[1]);
+  });
+});
+ok(Object.keys(D.whoami || {}).length >= 6, 'Who Am I? needs at least 6 decks');
 Object.keys(D.packs || {}).forEach(function (k) {
   var names = (D.packs[k].names || []).map(function (n) { return n[0]; });
   ok(names.length >= 12, 'nickname pack "' + k + '" needs at least 12 names (the app supports 12 players)');

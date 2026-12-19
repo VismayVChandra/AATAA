@@ -264,6 +264,32 @@
     check(errors.length === 0, 'No script errors in Imposter scoring', errors.join(' | '));
     fast(false);
 
+    /* 6c. Who Am I?: picture + name on screen, correct/pass counted, everyone gets a turn, scores shown */
+    head('6c. Who Am I?');
+    errors.length = 0; setCrowd('friends', 'young', 3); fast(true);
+    var wai = A.games.filter(function (x) { return x.id === 'whoami'; })[0];
+    check(!!wai && wai.rules.length === 3 && Object.keys(A.data.whoami).length >= 6, 'Who Am I? is registered with 3 rules and 6+ decks');
+    var realClock = A.clock, endTurn = null; A.clock = function (secs, tick, end) { endTurn = end; };   // the test ends each turn itself instead of waiting 60s
+    A.cur = wai; wai.start(); await sleep(40);
+    click('[data-g="mode"][data-v="tap"]'); click('[data-g="help"][data-v="yesno"]'); click('[data-g="deck"][data-v="food"]');
+    click('#go'); await sleep(40);
+    var shown = [];
+    for (var pl = 0; pl < 3; pl++) {
+      check(/is up/.test(txt()), 'Turn ' + (pl + 1) + ': the player is announced');
+      click('#ready'); await sleep(3600);                 // 3-2-1 countdown (fast-forwarded)
+      var pic = q('#pic'), nm = q('#nm');
+      check(!!pic && !!nm && pic.textContent.length > 0 && nm.textContent.length > 1, 'Turn ' + (pl + 1) + ': emoji picture and name are on screen');
+      if (nm) shown.push(nm.textContent);
+      click('#ok'); await sleep(30); if (nm) shown.push(q('#nm').textContent); click('#pass'); await sleep(30);
+      if (endTurn) endTurn(); await sleep(60);
+      check(/guessed 1/.test(txt()), 'Turn ' + (pl + 1) + ': one correct answer is counted');
+      click('#next'); await sleep(40);
+    }
+    check(new Set(shown).size === shown.length, 'No card repeats within a game of Who Am I?', shown.join(', '));
+    check(/scores/i.test(txt()), 'Who Am I? ends on a scores screen');
+    check(errors.length === 0, 'No script errors in Who Am I?', errors.join(' | '));
+    A.clock = realClock; fast(false);
+
     /* 7. pause really stops the clock */
     head('7. Pause and timers');
     A.render('<div>t</div>'); var ticks = [], endedAt = 0, t0 = W.performance.now();
