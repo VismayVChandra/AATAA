@@ -31,6 +31,7 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
   real clock, so they never drift, and switching apps pauses a running timer automatically. Each lineup card has a 🔄 Swap button.
 - **Skip bad prompts:** Most Likely To, Never Have I Ever, Rank Your Friends and Riddle Rush each have a ⏭ Skip button.
 - **Fair Imposter:** nobody is the imposter twice before everyone has been once. Caught imposters get one last guess at the crew word (can be turned off), points add up across rounds with a scoreboard, and there are 12 word categories.
+- **A friend walks in mid-game:** the "➕ A friend just walked in" button on the end-of-round screens (Imposter, every scoreboard, Truth or Dare, Draw & Pass) and the Game Night hub adds a player (up to 12). They join from the next round; scores, turn order and the Game Night scoreboard all grow with them. Games with their own per-player state register `A.joinHook`.
 - **Game Night survives a reload:** the plan and scoreboard are kept on the phone for 12 hours; the home screen offers “Resume Game Night”.
 - **Real names:** setup lets you type friends' real names instead of using nicknames.
 - **Updates:** phones already running an older version get a “New version ready” banner (it never reloads mid-game by itself).

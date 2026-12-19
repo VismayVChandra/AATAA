@@ -293,7 +293,7 @@
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div></div>' +
       '<div class="card howto"><h3>How to play</h3><ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
-      { '#start': function () { A.cur = g; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); g.start(); } },
+      { '#start': function () { A.cur = g; A.joinHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); g.start(); } },
       { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: g.name, accentId: g.id, mode: 'app' }
     );
   };
@@ -425,7 +425,7 @@
   }
 
   A.nightHub = function () {
-    var N = A.night; A.cur = null;
+    var N = A.night; A.cur = null; A.joinHook = null;
     if (!N || !N.active) return A.showPicks();
     if (N.idx >= N.plan.length) return A.nightFinal();
     A.nightSave();
@@ -443,8 +443,9 @@
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div>' +
       '<button class="btn primary big" id="go">Start ' + A.esc(g.name) + '</button></div>' +
       (any ? '<div class="card"><h3>🏆 Night scoreboard</h3>' + standings(N, 5) + '</div>' : '') +
-      '<div class="stack"><button class="btn ghost" id="skip">Skip this game</button><button class="btn ghost" id="end">End the night now</button></div>',
+      '<div class="stack"><button class="btn ghost" id="skip">Skip this game</button>' + A.addPlayerBtn() + '<button class="btn ghost" id="end">End the night now</button></div>',
       {
+        '#addp': function () { A.addPlayer(function () { A.nightHub(); }); },
         '#go': function () { A.intro(g); },
         '#skip': function () { N.idx++; A.nightHub(); },
         '#end': function () { N.idx = N.plan.length; A.nightHub(); }

@@ -17,6 +17,8 @@
     start: function () {
       var players = A.S.players, n = players.length;
       var opts = { secs: 45 };
+      // a friend walks in: the next chain is passed through everyone, including them
+      A.joinHook = function () { n = players.length; };
       var themedW = (A.data.drawOcc || {})[A.occ()] || [];
       var words = A.occMix(A.unseenFirst('drawwords', A.data.drawwords.concat(themedW)), function (w) { return themedW.indexOf(w) >= 0; }), wi = 0;
 
@@ -163,9 +165,9 @@
           '<div class="card" style="width:100%"><p class="mute small">It started as</p><h2>' + A.esc(first) + '</h2>' +
           (endsOnDrawing ? '<p class="mute small" style="margin-top:8px">It ended as a drawing. Shout what you think it shows!</p><img class="dimg" alt="The last drawing" src="' + end.img + '">'
                          : '<p class="mute small" style="margin-top:8px">It ended as</p><h2>' + A.esc(end.text) + '</h2>') + '</div>' +
-          '<div class="stack"><button class="btn primary big" id="again">Another chain</button>' +
+          '<div class="stack"><button class="btn primary big" id="again">Another chain</button>' + A.addPlayerBtn() +
           '<button class="btn ghost" id="home">Pick another game</button></div></div>',
-          { '#again': startChain, '#home': function () { A.showPicks(); } });
+          { '#again': startChain, '#home': function () { A.showPicks(); }, '#addp': function () { A.addPlayer(function () { finish(); }); } });
         setTimeout(function () { if (match) A.confetti(120); A.sfx(match ? 'win' : 'chime'); }, 300);
       }
 

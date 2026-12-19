@@ -15,6 +15,8 @@
       var players = A.S.players, n = players.length;
       var opts = { deck: 'bollywood', mode: 'act', secs: 60 };
       var scores, turn, queue;
+      // a friend walks in: they play from the next round, which starts again from the first player
+      A.joinHook = function () { n = players.length; if (scores) A.fit(scores); turn = 0; };
 
       function allWords() {
         var d = A.data.charades;

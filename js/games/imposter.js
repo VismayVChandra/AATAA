@@ -19,6 +19,8 @@
       var times = players.map(function () { return 0; });     // how often each person has been the imposter this session
       var score = players.map(function () { return 0; });     // points across rounds: crew win +1 each, imposter win +2 each
       var round = 0;
+      // a friend walks in: they join from the next round, with a fair share of imposter turns still to come
+      A.joinHook = function () { n = players.length; while (times.length < n) times.push(Math.min.apply(null, times)); A.fit(score); };
 
       function setup() {
         var cats = Object.keys(A.data.words);
@@ -140,6 +142,11 @@
           if (crewWin) { if (imps.indexOf(i) < 0) score[i] += 1; }
           else if (imps.indexOf(i) >= 0) score[i] += 2;
         });
+        showResult(crewWin, stolen, pair, imps);
+        setTimeout(function () { A.confetti(crewWin ? 120 : 70); A.sfx(crewWin ? 'win' : 'lose'); A.buzz([40, 30, 40]); }, 300);
+      }
+
+      function showResult(crewWin, stolen, pair, imps) {
         var names = imps.map(function (i) { return A.who(players[i]); }).join(' &amp; ');
         A.render('<div class="center"><div class="bigav">' + (crewWin ? '🎉' : '😈') + '</div>' +
           '<h1>' + (crewWin ? 'The crew wins!' : stolen ? 'Stolen! The imposter wins!' : 'The imposter wins!') + '</h1>' +
@@ -148,10 +155,10 @@
           '<p class="mute small" style="margin-top:8px">Imposter’s ' + (opts.mode === 'confused' ? 'word' : 'secret') + '</p><h2>' + (opts.mode === 'confused' ? A.esc(pair[1]) : 'none 🤫') + '</h2></div>' +
           scoreboard() +
           '<div class="stack"><button class="btn primary big" id="again">Next round · new words</button>' +
-          '<button class="btn ghost" id="settings">Change settings</button>' +
+          '<button class="btn ghost" id="settings">Change settings</button>' + A.addPlayerBtn() +
           '<button class="btn ghost" id="home">Pick another game</button></div></div>',
-          { '#again': deal, '#settings': setup, '#home': function () { A.showPicks(); } });
-        setTimeout(function () { A.confetti(crewWin ? 120 : 70); A.sfx(crewWin ? 'win' : 'lose'); A.buzz([40, 30, 40]); }, 300);
+          { '#again': deal, '#settings': setup, '#home': function () { A.showPicks(); },
+            '#addp': function () { A.addPlayer(function () { showResult(crewWin, stolen, pair, imps); }); } });
       }
 
       setup();

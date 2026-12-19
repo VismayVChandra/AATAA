@@ -196,6 +196,41 @@
     d.parentNode.removeChild(d);
   };
   // o: { title, text, input (initial value → shows a text box), ok, cancel, danger, pause, onOk(value) }
+  /* ---------------- a friend walks in mid-game ----------------
+     A game can register A.joinHook (set to null whenever a game starts) so it can grow its own per-player state.
+     A.fit pads a per-player array up to the current head count, so hooks and results stay in step. */
+  A.MAXP = 12;
+  A.joinHook = null;
+  A.fit = function (arr, v) { while (arr.length < A.S.players.length) arr.push(v == null ? 0 : v); return arr; };
+  A.addPlayerBtn = function () {
+    return A.S.players.length < A.MAXP ? '<button class="btn ghost" id="addp">➕ A friend just walked in</button>' : '';
+  };
+  A.addPlayer = function (after) {
+    var ps = A.S.players;
+    if (ps.length >= A.MAXP) { A.toast('Max ' + A.MAXP + ' players'); return; }
+    var pk = (A.data.packs[A.S.pack] || {}).names || [];
+    var usedN = {}, usedE = {};
+    ps.forEach(function (p) { usedN[p.name.toLowerCase()] = 1; usedE[p.emoji] = 1; });
+    var free = pk.filter(function (n) { return !usedN[n[0].toLowerCase()] && !usedE[n[1]]; });
+    var sug = free.length ? A.pick(free) : A.pick(pk.length ? pk : [['Guest', '🙂']]);
+    A.dialog({
+      title: 'Who just joined?', text: 'Type their name, or keep the nickname. They’ll be in from the next round.',
+      input: sug[0], max: 14, ok: 'Add them', cancel: 'Never mind',
+      onOk: function (v) {
+        var name = String(v || '').trim().slice(0, 14) || sug[0];
+        if (usedN[name.toLowerCase()]) { A.toast(name + ' is already playing. Try another name.'); return; }
+        var emoji = usedE[sug[1]] ? (pk.filter(function (n) { return !usedE[n[1]]; })[0] || sug)[1] : sug[1];
+        ps.push({ name: name, emoji: emoji });
+        A.S.count = ps.length; if (A.save) A.save();
+        if (A.night && A.night.active) A.fit(A.night.pts);
+        if (A.joinHook) A.joinHook();
+        if (A.nightSave) A.nightSave();
+        A.toast('Welcome, ' + name + '! ' + emoji);
+        if (after) after();
+      }
+    });
+  };
+
   A.dialog = function (o) {
     A.closeDlg();
     var d = document.createElement('div');
@@ -561,7 +596,7 @@
       }).join('') + '</div>';
       rest = rows.slice(3);
     }
-    setTimeout(function () { if (rows[0].s > 0) { A.confetti(); A.sfx('win'); A.buzz([40, 30, 40]); } }, 350);
+    if (!o.quiet) setTimeout(function () { if (rows[0].s > 0) { A.confetti(); A.sfx('win'); A.buzz([40, 30, 40]); } }, 350);
     A.render('<div class="center results"><div class="bigav">' + (o.emoji || '🏆') + '</div><h1>' + o.title + '</h1>' + podium +
       (rest.length ? '<ol class="board">' + rest.map(function (r, i) {
         var idx = rows.indexOf(r);
@@ -572,14 +607,15 @@
       '<div class="stack">' +
       (inNight ? '<button class="btn primary big" id="home">Continue the night ▶</button>'
                : '<button class="btn primary big" id="again">' + (o.againLabel || 'Play again') + '</button>') +
-      '<button class="btn ghost" id="share">📤 Share this result</button>' +
+      '<button class="btn ghost" id="share">📤 Share this result</button>' + A.addPlayerBtn() +
       (inNight ? '' : '<button class="btn ghost" id="home">' + (o.homeLabel || 'Pick another game') + '</button>') + '</div></div>',
       {
+        '#addp': function () { A.addPlayer(function () { A.fit(o.scores); A.results(Object.assign({}, o, { quiet: true })); }); },
         '#again': o.again,
         '#share': function () { A.shareCard(String(o.title).replace(/<[^>]+>/g, ''), o.emoji || '🏆', shareLines); },
         '#home': function () { if (o.home) o.home(); else A.showPicks(); }
       });
-    if (rows[0].s > 0) A.say(String(o.title).replace(/<[^>]+>/g, '') + '. ' + rows[0].p.name + ' wins.');
+    if (rows[0].s > 0 && !o.quiet) A.say(String(o.title).replace(/<[^>]+>/g, '') + '. ' + rows[0].p.name + ' wins.');
   };
 
   // Game Night: award 3/2/1 points to the top three of a game's scoreboard

@@ -15,6 +15,8 @@
       var players = A.S.players, n = players.length;
       var wins = players.map(function () { return 0; });
       var king = A.rand(n), queue = [];
+      // a friend walks in: they can challenge from the next duel
+      A.joinHook = function () { n = players.length; A.fit(wins); queue = []; };
 
       function nextChallenger() {
         if (!queue.length) queue = A.shuffle(players.map(function (p, i) { return i; }).filter(function (i) { return i !== king; }));

@@ -15,6 +15,8 @@
       var players = A.S.players, n = players.length;
       var scores = players.map(function () { return 0; });
       var order = A.shuffle(players.map(function (p, i) { return i; })), turn = 0;
+      // a friend walks in: they get a storyteller turn in the next round
+      A.joinHook = function () { n = players.length; A.fit(scores); order = A.shuffle(players.map(function (p, i) { return i; })); turn = 0; };
 
       function tell() {
         var k = order[turn % n], p = players[k], left = 60;

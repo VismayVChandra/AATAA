@@ -15,6 +15,8 @@
       var T = A.data.tod, players = A.S.players;
       var turns = players.map(function () { return 0; });   // fair spin: everyone goes once before anyone goes twice
       var factUsed = {}, last = -1;
+      // a friend walks in: they join this round, so they're due a turn soon
+      A.joinHook = function () { A.fit(turns, Math.min.apply(null, turns)); };
 
       // each pile is a shuffled deck that never repeats a prompt until the whole deck has been shown
       var memKey = { truth: 'truths', dare: 'dares', chaos: 'chaos' };
@@ -50,7 +52,8 @@
         A.render('<div class="center"><div class="bigav">🎡</div><h1>' + A.L('Who’s next?', 'Ab kiski baari?') + '</h1>' +
           '<p class="eyebrow">' + A.L('Round ' + round + ' · ' + due + ' still to go', 'Round ' + round + ' · ' + due + ' ki baari baaki') + '</p>' + tally +
           '<p class="mute">' + A.L('Spin to pick the hot seat.', 'Spin karo, hot seat pe kaun baithega?') + '</p>' +
-          '<button class="btn primary big" id="spin">' + A.L('Spin!', 'Spin karo!') + '</button></div>', { '#spin': spin });
+          '<button class="btn primary big" id="spin">' + A.L('Spin!', 'Spin karo!') + '</button>' + A.addPlayerBtn() + '</div>',
+          { '#spin': spin, '#addp': function () { A.addPlayer(ready); } });
       }
 
       function spin() {

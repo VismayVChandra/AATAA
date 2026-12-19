@@ -16,6 +16,8 @@
       var touch = 'ontouchstart' in window;
       var opts = { deck: 'places', help: 'clues', mode: touch ? 'tilt' : 'tap', secs: 60 };
       var scores, turn, queue;
+      // a friend walks in: they play from the next round, which starts again from the first player
+      A.joinHook = function () { n = players.length; if (scores) A.fit(scores); turn = 0; };
 
       function allCards() {
         var d = A.data.whoami;
