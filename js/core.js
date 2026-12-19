@@ -634,6 +634,23 @@
     })();
   };
 
+  // numbers on the leaderboard count up from zero, so the reveal feels earned (skipped for reduced motion)
+  A.countUp = function (root) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    A.$$('[data-count]', root).forEach(function (el, k) {
+      var to = parseInt(el.dataset.count, 10); if (!(to > 0)) return;
+      var dur = Math.min(1100, 500 + to * 45), delay = 250 + k * 70, t0 = null; el.textContent = '0';
+      function step(t) {
+        if (!document.body.contains(el)) return;
+        if (t0 === null) t0 = t + delay;
+        var p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(to * e);
+        if (p < 1) requestAnimationFrame(step); else el.textContent = to;
+      }
+      requestAnimationFrame(step);
+    });
+  };
+
   // end-of-game leaderboard, with funny group-chat-worthy titles and a share card
   A.results = function (o) {
     var rows = A.S.players.map(function (p, i) { return { p: p, s: o.scores[i] }; }).sort(function (a, b) { return b.s - a.s; });
@@ -653,7 +670,7 @@
       podium = '<div class="podium">' + [1, 0, 2].map(function (k) {
         var r = rows[k];
         return '<div class="pod p' + (k + 1) + '"><div class="pav">' + r.p.emoji + '</div><div class="pname">' + A.esc(r.p.name) + '</div>' +
-          '<div class="pbar"><span class="pm">' + medals[k] + '</span><b>' + r.s + '</b><small>' + unit + '</small></div></div>';
+          '<div class="pbar"><span class="pm">' + medals[k] + '</span><b data-count="' + r.s + '">' + r.s + '</b><small>' + unit + '</small></div></div>';
       }).join('') + '</div>';
       rest = rows.slice(3);
     }
@@ -661,7 +678,7 @@
     A.render('<div class="center results"><div class="bigav">' + (o.emoji || '🏆') + '</div><h1>' + o.title + '</h1>' + podium +
       (rest.length ? '<ol class="board">' + rest.map(function (r, i) {
         var idx = rows.indexOf(r);
-        return '<li><span class="m">' + (medals[idx] || (idx + 1)) + '</span><span class="nm">' + A.who(r.p) + '</span><span class="pts">' + r.s + ' ' + unit + '</span></li>';
+        return '<li><span class="m">' + (medals[idx] || (idx + 1)) + '</span><span class="nm">' + A.who(r.p) + '</span><span class="pts"><span data-count="' + r.s + '">' + r.s + '</span> ' + unit + '</span></li>';
       }).join('') + '</ol>' : '') +
       (badges.length ? '<div class="badges">' + badges.map(function (b) { return '<div class="badge">🏷️ ' + A.who(b.p) + ' <span>' + A.esc(b.text) + '</span></div>'; }).join('') + '</div>' : '') +
       (o.line ? '<p class="mute">' + o.line(rows) + '</p>' : '') +
@@ -676,6 +693,7 @@
         '#share': function () { A.shareCard(String(o.title).replace(/<[^>]+>/g, ''), o.emoji || '🏆', shareLines); },
         '#home': function () { if (o.home) o.home(); else A.showPicks(); }
       });
+    if (!o.quiet) A.countUp(A.$('#app'));
     if (rows[0].s > 0 && !o.quiet) A.say(String(o.title).replace(/<[^>]+>/g, '') + '. ' + rows[0].p.name + ' wins.');
   };
 

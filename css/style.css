@@ -458,3 +458,35 @@ p,.mute{text-wrap:pretty}
 .avbtn:active{transform:scale(.92)}
 .field .who.namepick{display:flex;align-items:center;gap:10px}
 @media (prefers-reduced-motion:reduce){.joinav,.wav{animation:none}}
+
+/* ---- premium finish: motion, depth and keyboard/native polish ---- */
+html{color-scheme:dark;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+::selection{background:rgba(255,77,141,.45);color:#fff}
+input{caret-color:var(--a1,#ff4d8d)}
+:focus-visible{outline:2px solid var(--a1,#ff4d8d);outline-offset:3px}
+button:focus:not(:focus-visible){outline:none}
+.bignum,.pts,.pbar b,.tag b,.cd,.pchip,.tl b,.timer,[data-count]{font-variant-numeric:tabular-nums}
+
+/* prompt and word cards settle in with a little spring and tilt, like a card being dealt */
+@keyframes cardIn{0%{opacity:0;transform:translateY(28px) rotate(-1.8deg) scale(.95)}60%{opacity:1;transform:translateY(-3px) rotate(.4deg) scale(1.01)}100%{opacity:1;transform:none}}
+.prompt,.word.big{animation:cardIn .55s var(--spring) both}
+.word.big.flash-ok{animation:ok .45s}
+.word.big.flash-no{animation:no .45s}
+
+/* dialogs and the welcome moment rise from the bottom like a native sheet */
+@keyframes sheetUp{from{opacity:0;transform:translateY(46px) scale(.96)}to{opacity:1;transform:none}}
+.sheetcard{animation:sheetUp .45s var(--spring) both}
+.sheet.welcome .sheetcard{animation:sheetUp .6s var(--spring) both}
+
+/* scoreboard rows slide in one after another */
+.board li{animation:rise .5s var(--ease) both}
+.board li:nth-child(1){animation-delay:.1s}.board li:nth-child(2){animation-delay:.17s}.board li:nth-child(3){animation-delay:.24s}
+.board li:nth-child(4){animation-delay:.31s}.board li:nth-child(5){animation-delay:.38s}.board li:nth-child(n+6){animation-delay:.45s}
+.tally .pchip{animation:bubin .45s var(--spring) both}
+.badge{animation:rise .6s var(--ease) .5s both}
+
+/* hover (desktop) and keyboard focus feedback */
+.btn.primary{position:relative;overflow:hidden}
+.btn:focus-visible{outline-offset:4px;border-radius:inherit}
+@media (hover:hover){.btn:hover{filter:brightness(1.08)}.chip:hover,.tile:hover,.pchip:hover{border-color:var(--a1)}}
+@media (prefers-reduced-motion:reduce){.prompt,.word.big,.sheetcard,.board li,.tally .pchip,.badge{animation:none}html{scroll-behavior:auto}}
