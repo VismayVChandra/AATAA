@@ -416,12 +416,23 @@
     })(t0);
   };
 
-  A.toast = function (msg) {
+  A.toast = function (msg, ms) {
     var t = A.$('#toast');
     t.textContent = msg; t.hidden = false;
+    t.style.animationDuration = (ms || 1400) + 'ms';
     t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
     clearTimeout(A._tt);
-    A._tt = setTimeout(function () { t.hidden = true; }, 1400);
+    A._tt = setTimeout(function () { t.hidden = true; }, ms || 1400);
+  };
+  // one-time friendly hints for new users: each shows once per phone, never inside the automated test frame
+  A.tip = function (key, msg, delay) {
+    try {
+      if (window.self !== window.top) return;
+      var seen = JSON.parse(localStorage.getItem('aataa.tips') || '{}');
+      if (seen[key]) return;
+      seen[key] = 1; localStorage.setItem('aataa.tips', JSON.stringify(seen));
+    } catch (e) { return; }
+    setTimeout(function () { A.toast('💡 ' + msg, 4200); }, delay || 900);
   };
 
   /* ---------- sound / vibration / wake lock ---------- */

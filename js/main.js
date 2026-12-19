@@ -61,6 +61,7 @@
       '<p class="sub">Tell us who’s in the room. We’ll pick the games and run them right from your phone.</p>' +
       '<div class="pillrow"><span class="pill">' + A.games.length + ' games</span><span class="pill">No sign-up</span><span class="pill">Works offline</span>' +
       (A.streak() >= 2 ? '<span class="pill hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</div>' +
+      (S.ready ? '' : '<ol class="how3"><li><b>1</b>Tell us who’s there</li><li><b>2</b>Get your lineup</li><li><b>3</b>Pass the phone</li></ol>') +
       '<button class="btn primary big glow" id="start" style="max-width:340px">AATAA shuru! →</button>' +
       (saved ? '<button class="btn ghost" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
       (S.ready ? '<button class="btn ghost" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
@@ -106,7 +107,9 @@
         '<div class="packs langrow"><span class="mute small">🌐 Prompts in</span>' + A.chip('lang', 'en', 'English', A.lang() === 'en') + A.chip('lang', 'hi', 'Hinglish', A.lang() === 'hi') + '</div>' +
         '<div class="packs">' + Object.keys(A.data.packs).map(function (k) {
           var p = A.data.packs[k]; return A.chip('pack', k, p.icon + ' ' + p.label, S.pack === k);
-        }).join('') + '<button class="chip" id="shuf">🔀 Shuffle</button></div></div>';
+        }).join('') + '<button class="chip" id="shuf">🔀 Shuffle</button></div>' +
+        '<p class="mute small" style="text-align:center">In a hurry? <button class="link" id="quick">⚡ Skip the questions and show me games</button></p></div>';
+      h['#quick'] = function () { S.ready = true; A.save(); finish(); };
       h['#minus'] = function () { step0(-1); };
       h['#plus'] = function () { step0(1); };
       h['#shuf'] = function () { A.makePlayers(); draw(); };
@@ -219,7 +222,7 @@
     var planMins = plan.reduce(function (t, g) { return t + (g.mins[0] + g.mins[1]) / 2; }, 0);
     var nightCard = plan.length < 2 ? '' :
       '<div class="nightcard"><div class="row"><div class="gem sm">🌙</div><div><p class="eyebrow">New · let AATAA host</p><h2 style="margin:0">Run the whole night</h2></div></div>' +
-      '<p class="why">' + plan.length + ' games · about ' + Math.round(planMins / 5) * 5 + ' min · one scoreboard · a champion at the end</p>' +
+      '<p class="why">Hands-free: AATAA runs ' + plan.length + ' games one after another (about ' + Math.round(planMins / 5) * 5 + ' min), keeps one scoreboard and crowns a champion.</p>' +
       '<div class="chain">' + plan.map(function (g) { return '<span>' + g.emoji + '</span>'; }).join('<i>›</i>') + '</div>' +
       '<button class="btn primary" id="night">🌙 Start Game Night</button></div>';
     var personalCount = S.players.filter(function (p) { return p.fact; }).length;
@@ -231,7 +234,7 @@
         '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div>' +
         '<p class="why"><b>' + A.esc(x.why) + '.</b> ' + A.esc(x.role.note) + '</p>' +
         '<div class="pickbtns"><button class="btn primary" data-play="' + g.id + '">Let’s play</button>' +
-        '<button class="btn ghost swap" data-swap="' + i + '" aria-label="Swap ' + A.esc(g.name) + ' for another game">🔄 Swap</button></div></div></div>';
+        '<button class="btn ghost swap" data-swap="' + i + '" aria-label="Swap ' + A.esc(g.name) + ' for another game">🔄 Swap game</button></div></div></div>';
     }).join('');
 
     function gtile(g) {
@@ -252,16 +255,17 @@
     A.render(
       '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Tonight · ' + n + ' ' + (WHO_LABEL[S.who] || 'people') + (occLabel() ? ' · ' + A.esc(occLabel()) : '') + '</p>' +
       '<h1>Your <span class="grad">lineup</span></h1>' +
-      '<p class="mute">Start gentle, build up, end loud. Or ignore us and play anything.</p></div>' +
+      '<p class="mute"><b>Start at #1</b> and work down: warm-up, main event, wildcard. Don’t fancy one? Tap Swap.</p></div>' +
+      '<div class="lineup">' + cards + '</div>' +
+      (nightCard || daily ? '<p class="label" style="margin:6px 0 -4px">Or try something different</p>' : '') +
       nightCard +
       daily +
-      '<div class="lineup">' + cards + '</div>' +
       '<div class="stack"><button class="btn ghost" id="other">🔀 Shuffle the lineup</button>' +
-      (S.who === 'strangers' || S.who === 'kids' ? '' : '<button class="btn ghost" id="personal">✍️ Make it personal' + (personalCount ? ' · ' + personalCount + ' added' : '') + '</button>') +
+      (S.who === 'strangers' || S.who === 'kids' ? '' : '<button class="btn ghost" id="personal">✍️ Add inside jokes' + (personalCount ? ' · ' + personalCount + ' added' : '') + '</button>') +
       '<button class="btn ghost" id="edit">⚙️ Change the crowd</button>' +
       '<button class="btn ghost" id="invite">📲 Invite friends to AATAA</button></div>' +
       '<details class="all"><summary>Browse all games for ' + n + ' people</summary><div class="gamegrid">' + all + '</div></details>' +
-      '<p class="foot small"><button class="link" id="resetmem">♻️ Forget which prompts we’ve already shown</button></p>',
+      '<p class="foot small"><button class="link" id="resetmem">♻️ Show me prompts I’ve already seen again</button></p>',
       {
         '#night': function () { A.jingle(); A.nightStart(A.nightPlan); },
         '#personal': function () { A.showPersonal(); },
@@ -282,6 +286,7 @@
       },
       { back: function () { wizard(steps().length - 1); }, title: 'Tonight', mode: 'app' }
     );
+    A.tip('lineup', 'Tap “Let’s play” on #1 to begin. You can change the crowd or swap games any time.');
   };
 
   /* ---------------- how to play ---------------- */
@@ -293,7 +298,8 @@
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div></div>' +
       '<div class="card howto"><h3>How to play</h3><ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
-      { '#start': function () { A.cur = g; A.joinHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); g.start(); } },
+      { '#start': function () { A.cur = g; A.joinHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); g.start();
+          A.tip('pause', 'Tap ⏸ at the top any time to pause the timers or re-read the rules.', 1800); } },
       { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: g.name, accentId: g.id, mode: 'app' }
     );
   };

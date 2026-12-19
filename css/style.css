@@ -490,3 +490,9 @@ button:focus:not(:focus-visible){outline:none}
 .btn:focus-visible{outline-offset:4px;border-radius:inherit}
 @media (hover:hover){.btn:hover{filter:brightness(1.08)}.chip:hover,.tile:hover,.pchip:hover{border-color:var(--a1)}}
 @media (prefers-reduced-motion:reduce){.prompt,.word.big,.sheetcard,.board li,.tally .pchip,.badge{animation:none}html{scroll-behavior:auto}}
+
+/* ---- first-time guidance ---- */
+#toast{width:max-content;max-width:min(92vw,360px);text-align:center;line-height:1.35;border-radius:22px}
+.how3{list-style:none;margin:2px 0 0;padding:0;display:flex;gap:8px;justify-content:center;width:100%;max-width:340px}
+.how3 li{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;line-height:1.25;color:var(--mute);text-align:center}
+.how3 b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;background:linear-gradient(135deg,var(--a1,#ff4d8d),var(--a2,#ff9a3c))}

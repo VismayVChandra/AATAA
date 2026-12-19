@@ -319,6 +319,25 @@
     check(/call everyone/.test(txt()), 'The real names screen has the friendly heading');
     check(errors.length === 0, 'No script errors adding friends', errors.join(' | '));
 
+    /* 6e. first-time guidance: how-it-works strip, quick start, lineup order, one-time tips */
+    head('6e. Guidance for new users');
+    errors.length = 0; setCrowd('friends', 'young', 5);
+    A.S.ready = false; A.cur = null; A.showHome(); await sleep(40);
+    check(A.$$('.how3 li').length === 3, 'First-time home shows a 3-step "how it works" strip');
+    A.S.ready = true; A.showHome(); await sleep(40);
+    check(A.$$('.how3 li').length === 0, 'The strip disappears once someone has played');
+    A.showSetup(); await sleep(60);
+    check(!!q('#quick'), 'The first setup step offers "skip the questions"');
+    click('#quick'); for (var qw = 0; qw < 60 && !q('.lineup'); qw++) await sleep(100);
+    check(!!q('.lineup') && A.$$('.stepcard').length === 3, 'Skipping the questions goes straight to a 3-game lineup');
+    var nc = q('.nightcard');
+    check(!nc || (q('.lineup').compareDocumentPosition(nc) & 4) !== 0, 'The lineup comes before the Game Night card, so #1 is above the fold');
+    check(/Start at #1/.test(txt()) && /Swap game/.test(txt()), 'The lineup explains what to do first and what Swap does');
+    var tipsBefore = W.localStorage.getItem('aataa.tips');
+    A.tip('smoke-test', 'never shown in the test frame', 10); await sleep(60);
+    check(W.localStorage.getItem('aataa.tips') === tipsBefore, 'One-time tips stay quiet inside the automated test frame');
+    check(errors.length === 0, 'No script errors in the guidance screens', errors.join(' | '));
+
     /* 6c. Who Am I?: picture + name on screen, correct/pass counted, everyone gets a turn, scores shown */
     head('6c. Who Am I?');
     errors.length = 0; setCrowd('friends', 'young', 3); fast(true);
