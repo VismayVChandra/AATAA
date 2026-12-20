@@ -61,7 +61,72 @@
     b.classList.toggle('on', A.lang() === 'hi');
     b.setAttribute('aria-label', 'Language: ' + (A.lang() === 'hi' ? 'Hinglish' : 'English') + '. Tap to change');
     A.$$('.chip[data-g="lang"]').forEach(function (c) { c.classList.toggle('on', c.dataset.v === A.lang()); });
+    if (A.lang() === 'hi') { A.hiWatch(); A.hiPaint(document.body); }
   };
+
+  /* ---------- Hinglish for everything on screen ----------
+     Prompts are translated by the games themselves (A.tr). Everything else (buttons, headings, riddles, mysteries, forfeits…) is
+     translated here as it appears: every text node is looked up, whole, in the prompt map (A.data.hi) and in data/hi-ui.js
+     (exact phrases, plus patterns for lines that contain a name or a number). A line with no translation simply stays English. */
+  var hiCache = {}, hiCacheN = 0, hiObs = null;
+  A.hiMiss = null;                                   // set to {} to collect the English lines that have no Hinglish yet (used by the tests)
+  function hiText(core) {
+    if (hiCache.hasOwnProperty(core)) return hiCache[core];
+    var H = A.data.hi || {}, U = A.data.hiUI || {}, ex = U.exact || {}, out = null, i;
+    function look(t) {
+      if (H.hasOwnProperty(t)) return H[t];
+      if (ex.hasOwnProperty(t)) return ex[t];
+      var rx = U.rx || [];
+      for (var k = 0; k < rx.length; k++) if (rx[k][0].test(t)) return t.replace(rx[k][0], rx[k][1]);
+      return null;
+    }
+    out = look(core);
+    if (out === null) {                              // "💡 A hint", "✓ Correct", "⏭ Skip": keep the symbols, translate the words
+      var m = core.match(/^([^A-Za-z0-9]+)([\s\S]+)$/);
+      if (m) { var r = look(m[2]); if (r !== null) out = m[1] + r; }
+    }
+    if (out === null) {                              // a trailing symbol or ellipsis: "Reading the vibe…"
+      var m2 = core.match(/^([\s\S]*?[A-Za-z0-9)])([^A-Za-z0-9)]+)$/);
+      if (m2) { var r2 = look(m2[1]); if (r2 !== null) out = r2 + m2[2]; }
+    }
+    if (hiCacheN < 4000) { hiCache[core] = out; hiCacheN++; }
+    return out;
+  }
+  function hiNode(n) {
+    var p = n.parentNode;
+    if (!p || /^(SCRIPT|STYLE|TEXTAREA|INPUT|CANVAS)$/.test(p.nodeName)) return;
+    var t = n.nodeValue;
+    if (!t || !/[A-Za-z]{2}/.test(t)) return;
+    var m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2].replace(/\s+/g, ' ');
+    if (!core) return;
+    var out = hiText(core);
+    if (out === null) { if (A.hiMiss && /[A-Za-z]{3}/.test(core)) A.hiMiss[core] = 1; return; }
+    if (out !== core) n.nodeValue = m[1] + out + m[3];
+  }
+  A.hiPaint = function (root) {
+    if (A.lang() !== 'hi' || !root) return;
+    if (root.nodeType === 3) return hiNode(root);
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false), n, list = [];
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(hiNode);
+  };
+  A.hiWatch = function () {
+    if (hiObs || !window.MutationObserver) return;
+    var cfg = { childList: true, characterData: true, subtree: true };
+    hiObs = new MutationObserver(function (muts) {
+      if (A.lang() !== 'hi') return;
+      hiObs.disconnect();                            // our own edits must not wake us up again
+      muts.forEach(function (m) {
+        if (m.type === 'characterData') hiNode(m.target);
+        else [].forEach.call(m.addedNodes, function (x) { A.hiPaint(x); });
+      });
+      hiObs.observe(document.body, cfg);
+    });
+    hiObs.observe(document.body, cfg);
+  };
+  // game rules and taglines have markup, so they are translated as whole items: A.data.hiGames[id] = { tagline, rules: [3] }
+  A.gameRules = function (g) { var h = A.lang() === 'hi' && A.data.hiGames && A.data.hiGames[g.id]; return h && h.rules ? h.rules : g.rules; };
+  A.gameTagline = function (g) { var h = A.lang() === 'hi' && A.data.hiGames && A.data.hiGames[g.id]; return h && h.tagline ? h.tagline : g.tagline; };
 
   /* Occasions: any | hostel | roadtrip | team | wedding | festival | party.
      An item with `o: [...]` is themed: it only appears when one of those occasions is picked, and is mixed in near the front. */
@@ -203,7 +268,7 @@
   A.joinHook = null;
   A.fit = function (arr, v) { while (arr.length < A.S.players.length) arr.push(v == null ? 0 : v); return arr; };
   A.addPlayerBtn = function () {
-    return A.S.players.length < A.MAXP ? '<button class="btn ghost" id="addp">➕ A friend just walked in</button>' : '';
+    return A.S.players.length < A.MAXP || A.canLeave() ? '<button class="btn ghost" id="addp">' + (A.S.players.length < A.MAXP ? '➕ A friend just walked in' : '👋 Someone’s leaving') + '</button>' : '';
   };
   var FUN_TITLES = ['the Chaos Captain', 'the Snack Inspector', 'the Meme Lord', 'the Plot Twist', 'the Vibe Curator', 'the Main Character',
     'the Gossip Radar', 'the Last-Minute Legend', 'the Party Starter', 'the Lone Brain Cell', 'the Lie Detector', 'the Dark Horse', 'the Guest of Honour'];
@@ -237,7 +302,7 @@
 
   A.addPlayer = function (after) {
     var ps = A.S.players;
-    if (ps.length >= A.MAXP) { A.toast('Max ' + A.MAXP + ' players'); return; }
+    if (ps.length >= A.MAXP) { if (A.canLeave()) A.leaveSheet(after); else A.toast('Max ' + A.MAXP + ' players'); return; }
     var pk = (A.data.packs[A.S.pack] || {}).names || [];
     var usedN = {}, usedE = {};
     ps.forEach(function (p) { usedN[p.name.toLowerCase()] = 1; usedE[p.emoji] = 1; });
@@ -254,7 +319,8 @@
       '<div class="emopick" id="jemo">' + choices.map(function (e) { return '<button type="button" class="emo' + (e === emoji ? ' on' : '') + '" data-e="' + e + '" aria-label="Pick ' + e + '">' + e + '</button>'; }).join('') + '</div>' +
       '<input type="text" id="dlgin" maxlength="14" autocomplete="off" placeholder="' + A.esc(A.L('Their name', 'Unka naam')) + '" value="">' +
       '<p class="jprev" id="jprev" aria-live="polite"></p>' +
-      '<div class="row2"><button class="btn ghost" id="dlgno">Never mind</button><button class="btn primary" id="dlgok">' + A.L('Add them', 'Add karo') + '</button></div></div>';
+      '<div class="row2"><button class="btn ghost" id="dlgno">Never mind</button><button class="btn primary" id="dlgok">' + A.L('Add them', 'Add karo') + '</button></div>' +
+      (A.canLeave() ? '<p class="leavep"><button type="button" class="link" id="leavelink">' + A.L('👋 Someone’s leaving instead?', '👋 Koi ja raha hai kya?') + '</button></p>' : '') + '</div>';
     document.body.appendChild(d);
     var inp = A.$('#dlgin'), prev = A.$('#jprev');
     function paint() {
@@ -289,7 +355,58 @@
     A.$('#dlgno').onclick = A.closeDlg;
     d.addEventListener('click', function (e) { if (e.target === d) A.closeDlg(); });
     d.addEventListener('keydown', function (e) { if (e.key === 'Escape') A.closeDlg(); else if (e.key === 'Enter') { e.preventDefault(); yes(); } });
+    var lv = A.$('#leavelink'); if (lv) lv.onclick = function () { A.leaveSheet(after); };
     inp.focus();
+  };
+
+  /* A friend heads home: remove them from the table without losing anyone else's score.
+     A game that keeps per-player state registers A.leaveHook(index) (cleared at game start, like joinHook) and splices its own arrays. */
+  A.leaveHook = null;
+  A.minPlayers = function () { return Math.max(2, A.cur && A.cur.min ? A.cur.min : 2); };
+  A.canLeave = function () { return A.S.players.length > A.minPlayers(); };
+  A.removePlayer = function (i) {
+    var ps = A.S.players, p = ps[i];
+    if (!p || !A.canLeave()) return null;
+    ps.splice(i, 1);
+    A.S.count = ps.length; if (A.save) A.save();
+    if (A.night && A.night.active && A.night.pts) A.night.pts.splice(i, 1);
+    if (A.leaveHook) A.leaveHook(i);
+    if (A.nightSave) A.nightSave();
+    return p;
+  };
+  A.leaveSheet = function (after) {
+    A.closeDlg();
+    var ps = A.S.players, pick = -1;
+    var d = document.createElement('div'); d.id = 'dlg'; d.className = 'sheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+    d.innerHTML = '<div class="sheetcard card"><h3>' + A.L('Who’s heading out? 👋', 'Kaun ja raha hai? 👋') + '</h3>' +
+      '<p class="mute">' + A.L('Their score goes with them. Everyone else keeps theirs.', 'Unka score unke saath jayega. Baaki sabka score wahi rahega.') + '</p>' +
+      '<div class="pgrid" id="lvgrid">' + ps.map(function (p, i) { return '<button type="button" class="pchip" data-i="' + i + '">' + A.who(p) + '</button>'; }).join('') + '</div>' +
+      '<div class="row2"><button class="btn ghost" id="dlgno">Never mind</button><button class="btn danger" id="dlgok" disabled>' + A.L('Say bye', 'Bye bolo') + '</button></div></div>';
+    document.body.appendChild(d);
+    A.$$('.pchip', d).forEach(function (b) {
+      b.onclick = function () {
+        pick = +b.dataset.i;
+        A.$$('.pchip', d).forEach(function (x) { x.classList.toggle('sel', x === b); });
+        A.$('#dlgok').disabled = false; A.beep(520, 40);
+      };
+    });
+    A.$('#dlgno').onclick = A.closeDlg;
+    A.$('#dlgok').onclick = function () {
+      if (pick < 0) return;
+      var p = A.removePlayer(pick);
+      A.closeDlg();
+      if (!p) return;
+      A.toast(p.emoji + ' ' + A.L(p.name + ' has left. Come back soon!', p.name + ' chala gaya. Wapas aana!'), 2600);
+      if (after) after({ left: pick });
+    };
+    d.addEventListener('click', function (e) { if (e.target === d) A.closeDlg(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape') A.closeDlg(); });
+  };
+
+  // a forfeit for whoever loses: only ones that suit this crowd (some are written for friends and family only)
+  A.forfeit = function () {
+    var list = (A.data.bomb.forfeits || []).filter(A.ageOK);
+    return A.txt(A.pick(list.length ? list : A.data.bomb.forfeits));
   };
 
   A.dialog = function (o) {
@@ -379,7 +496,7 @@
     d.innerHTML = '<div class="sheetcard card howto"><h3>⏸ Paused</h3>' +
       '<p class="mute small">' + (A.timerActive ? 'The timer is stopped. ' : '') + 'Take your time; nothing moves until you resume.</p>' +
       '<h3 style="margin-top:4px">' + g.emoji + ' How to play ' + A.esc(g.name) + '</h3>' +
-      '<ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol>' +
+      '<ol class="steps">' + A.gameRules(g).map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol>' +
       '<button class="btn primary" id="pzok">▶ Resume</button>' +
       '<button class="btn ghost" id="pzleave">Leave game</button></div>';
     d.addEventListener('click', function (e) { if (e.target === d) A.closePause(); });
@@ -705,7 +822,13 @@
       '<button class="btn ghost" id="share">📤 Share this result</button>' + A.addPlayerBtn() +
       (inNight ? '' : '<button class="btn ghost" id="home">' + (o.homeLabel || 'Pick another game') + '</button>') + '</div></div>',
       {
-        '#addp': function () { A.addPlayer(function () { A.fit(o.scores); A.results(Object.assign({}, o, { quiet: true })); }); },
+        '#addp': function () {
+          A.addPlayer(function (ev) {
+            // someone left: drop their score unless the game's own hook already did (the array is usually shared)
+            if (ev && ev.left != null && o.scores.length > A.S.players.length) o.scores.splice(ev.left, 1);
+            A.fit(o.scores); A.results(Object.assign({}, o, { quiet: true }));
+          });
+        },
         '#again': o.again,
         '#nextup': function () { if (A.intro && nextG) A.intro(nextG); },
         '#recap': function () {

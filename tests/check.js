@@ -163,6 +163,9 @@ Object.keys(D.packs || {}).forEach(function (k) {
   var english = {};
   function addAll(arr) { (arr || []).forEach(function (x) { if (Array.isArray(x)) { english[x[0]] = 1; english[x[1]] = 1; } else english[text(x)] = 1; }); }
   [D.tod.truths, D.tod.dares, D.tod.chaos, D.never, D.likely, D.rank, D.wyr].forEach(addAll);
+  (D.riddles || []).forEach(function (r) { english[r.q] = 1; english[r.a] = 1; });
+  (D.mystery || []).forEach(function (m) { english[m.title] = 1; english[m.story] = 1; english[m.solution] = 1; (m.hints || []).forEach(function (h) { english[h] = 1; }); });
+  addAll((D.bomb || {}).cats); addAll((D.bomb || {}).forfeits); addAll((D.twotruths || {}).nudges);
   var rev = {};
   keys.forEach(function (k) {
     var v = H[k];
@@ -173,7 +176,7 @@ Object.keys(D.packs || {}).forEach(function (k) {
     warn(v !== k, 'Hinglish entry is identical to English: "' + k.slice(0, 60) + '"');
     ok((k.match(/\{p\}/g) || []).length === (String(v).match(/\{p\}/g) || []).length, 'Hinglish changed the {p} player slot in: "' + k.slice(0, 60) + '"');
     ok(!/undefined|\[object|NaN/.test(v), 'Hinglish text has junk: "' + v + '"');
-    warn(String(v).length <= 190, 'Hinglish text is very long (' + String(v).length + '): "' + String(v).slice(0, 60) + '…"');
+    warn(String(v).length <= 330, 'Hinglish text is very long (' + String(v).length + '): "' + String(v).slice(0, 60) + '…"');
   });
   function coverage(name, arr, min) {
     var all = [], n = 0;
@@ -217,6 +220,10 @@ games.forEach(function (g) {
   ok(Array.isArray(g.mins) && g.mins[0] < g.mins[1], g.id + ' has bad minutes');
   ok([1, 2, 3].indexOf(g.energy) >= 0, g.id + ' needs energy 1, 2 or 3');
   ok(Array.isArray(g.rules) && g.rules.length === 3, g.id + ' should have exactly 3 how-to-play steps');
+  var hg = (D.hiGames || {})[g.id];
+  ok(hg && typeof hg.tagline === 'string' && hg.tagline.length > 10, g.id + ' has no Hinglish tagline (data/hi-ui.js)');
+  ok(hg && Array.isArray(hg.rules) && hg.rules.length === g.rules.length, g.id + ' needs Hinglish rules, the same number as the English ones (data/hi-ui.js)');
+  if (hg && hg.rules) hg.rules.forEach(function (r, i) { ok((r.match(/<b>/g) || []).length === ((g.rules[i] || '').match(/<b>/g) || []).length, g.id + ' Hinglish rule ' + (i + 1) + ' must keep the same <b> markup as the English'); });
   (g.tags || []).forEach(function (t) { ok(VIBES.indexOf(t) >= 0, g.id + ' has an unknown vibe tag "' + t + '"'); });
   ok(new RegExp('\\b' + g.id + ':\\s*\\[').test(core), g.id + ' has no colour in A.accents (js/core.js)');
 });

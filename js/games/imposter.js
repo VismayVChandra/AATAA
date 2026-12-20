@@ -21,14 +21,17 @@
       var round = 0;
       // a friend walks in: they join from the next round, with a fair share of imposter turns still to come
       A.joinHook = function () { n = players.length; while (times.length < n) times.push(Math.min.apply(null, times)); A.fit(score); };
+      A.leaveHook = function (i) { n = players.length; times.splice(i, 1); score.splice(i, 1); };
+      var lastNames = '';                                      // the imposters of the last round, as shown (so a leaver doesn't break the result screen)
 
       function setup() {
         var cats = Object.keys(A.data.words);
         A.render('<div class="center left"><p class="eyebrow">Imposter setup</p>' +
           '<div class="card" style="width:100%"><h3>Word category</h3><div class="chips">' +
           A.chip('cat', 'random', '🎲 Surprise me', opts.cat === 'random') +
+          A.chip('cat', 'own', '✍️ Our own words', opts.cat === 'own') +
           cats.map(function (k) { return A.chip('cat', k, A.data.words[k].emoji + ' ' + A.data.words[k].label, opts.cat === k); }).join('') +
-          '</div></div>' +
+          '</div><p class="mute small" id="ownnote" style="margin-top:8px"' + (opts.cat === 'own' ? '' : ' hidden') + '>One friend types the secret words each round. They can’t be the imposter that round, so nobody gets spoiled.</p></div>' +
           '<div class="card" style="width:100%"><h3>What does the imposter get?</h3><div class="chips">' +
           A.chip('mode', 'confused', '🌀 A similar word (they don’t know!)', opts.mode === 'confused') +
           A.chip('mode', 'clueless', '🤫 No word (they know)', opts.mode === 'clueless') +
@@ -39,19 +42,53 @@
           A.chip('guess', 'on', '🎯 They get one guess at the crew word', opts.guess === 'on') +
           A.chip('guess', 'off', 'Crew wins straight away', opts.guess === 'off') + '</div></div>' +
           '<button class="btn primary big" id="go">' + (round ? 'Next round' : 'Deal the words') + '</button></div>',
-          { '.chip': A.chipHandler(opts), '#go': deal });
+          { '.chip': A.chipHandler(opts, function (g, v) { if (g === 'cat') A.$('#ownnote').hidden = v !== 'own'; }), '#go': function () { opts.cat === 'own' ? ownWords() : deal(); } });
       }
 
-      function deal() {
-        var key = opts.cat === 'random' ? A.pick(Object.keys(A.data.words)) : opts.cat;
-        var cat = A.data.words[key], pair = A.unseenFirst('words:' + key, cat.pairs)[0];
-        A.mark('words:' + key, pair);
-        if (Math.random() < 0.5) pair = [pair[1], pair[0]];
+      // "Our own words": one friend makes up the secret words, and sits out of the imposter draw
+      function ownWords() {
+        A.render('<div class="center"><p class="eyebrow">Our own words</p><h1>Who’s making up the words?</h1>' +
+          '<p class="mute">They type a secret word' + (opts.mode === 'confused' ? ' and a look-alike' : '') + '. They’ll be on the crew this round, so nobody gets spoiled.</p>' +
+          '<div class="pgrid">' + A.pchips(players) + '</div>' +
+          '<button class="btn ghost" id="backset">Back to settings</button></div>',
+          { '.pchip': function (e, el) { typeWords(+el.dataset.i); }, '#backset': setup });
+      }
+      function typeWords(k) {
+        var conf = opts.mode === 'confused';
+        A.pass(players[k], {
+          title: 'Pass the phone to', sub: 'Everyone else: look away!<br><small>You’ll type the secret words.</small>', btn: 'Show me →',
+          onTap: function () {
+            A.render('<div class="center"><p class="eyebrow">' + A.esc(players[k].name) + ' · make up the words</p>' +
+              '<label class="field" style="width:100%"><span class="mute small">The crew’s secret word</span><input type="text" id="w1" maxlength="24" autocomplete="off" placeholder="e.g. Chai"></label>' +
+              (conf ? '<label class="field" style="width:100%"><span class="mute small">A look-alike word for the imposter</span><input type="text" id="w2" maxlength="24" autocomplete="off" placeholder="e.g. Coffee"></label>' : '') +
+              '<p class="mute small" id="werr" style="min-height:1.3em;color:#ff9aa8"></p>' +
+              '<button class="btn primary big" id="wok">Lock them in 🔒</button></div>',
+              { '#wok': function () {
+                var a = A.$('#w1').value.trim(), b = conf ? A.$('#w2').value.trim() : '', err = A.$('#werr');
+                if (!a || (conf && !b)) { err.textContent = conf ? 'Type both words.' : 'Type a word first.'; return; }
+                if (conf && a.toLowerCase() === b.toLowerCase()) { err.textContent = 'The two words need to be different.'; return; }
+                deal({ pair: [a, conf ? b : ''], typist: k });
+              } });
+            var f = A.$('#w1'); if (f) f.focus();
+          }
+        });
+      }
+
+      function deal(custom) {
+        if (custom && custom.preventDefault) custom = null;
+        var key = opts.cat === 'random' ? A.pick(Object.keys(A.data.words)) : opts.cat, cat, pair;
+        if (custom) { cat = { emoji: '✍️', label: 'Our own words' }; pair = custom.pair; }
+        else {
+          if (key === 'own') key = A.pick(Object.keys(A.data.words));
+          cat = A.data.words[key]; pair = A.unseenFirst('words:' + key, cat.pairs)[0];
+          A.mark('words:' + key, pair);
+          if (Math.random() < 0.5) pair = [pair[1], pair[0]];
+        }
         var imps = [];
         var count = Math.min(opts.imps, n >= 7 ? 2 : 1);
         // fair pick: only people who have been the imposter the fewest times are eligible
         while (imps.length < count) {
-          var free = players.map(function (p, i) { return i; }).filter(function (i) { return imps.indexOf(i) < 0; });
+          var free = players.map(function (p, i) { return i; }).filter(function (i) { return imps.indexOf(i) < 0 && !(custom && i === custom.typist); });
           var low = Math.min.apply(null, free.map(function (i) { return times[i]; }));
           var pool = free.filter(function (i) { return times[i] === low; });
           imps.push(pool[A.rand(pool.length)]);
@@ -143,6 +180,7 @@
           else if (imps.indexOf(i) >= 0) score[i] += 2;
         });
         if (A.crewImposter) A.crewImposter(imps, crewWin);
+        lastNames = imps.map(function (i) { return A.who(players[i]); }).join(' &amp; ');
         showResult(crewWin, stolen, pair, imps);
         setTimeout(function () { A.confetti(crewWin ? 120 : 70); A.sfx(crewWin ? 'win' : 'lose'); A.buzz([40, 30, 40]); }, 300);
       }
@@ -159,7 +197,7 @@
       }
 
       function showResult(crewWin, stolen, pair, imps) {
-        var names = imps.map(function (i) { return A.who(players[i]); }).join(' &amp; ');
+        var names = lastNames;
         A.render('<div class="center"><div class="bigav">' + (crewWin ? '🎉' : '😈') + '</div>' +
           '<h1>' + (crewWin ? 'The crew wins!' : stolen ? 'Stolen! The imposter wins!' : 'The imposter wins!') + '</h1>' +
           '<p class="mute">The imposter' + (imps.length > 1 ? 's were' : ' was') + '</p><div class="who">' + names + '</div>' +
@@ -169,7 +207,7 @@
           '<div class="stack"><button class="btn primary big" id="again">Next round · new words</button>' +
           '<button class="btn ghost" id="settings">Change settings</button>' + A.addPlayerBtn() +
           '<button class="btn ghost" id="home">Pick another game</button></div></div>',
-          { '#again': deal, '#settings': setup, '#home': leaveTable,
+          { '#again': function () { opts.cat === 'own' ? ownWords() : deal(); }, '#settings': setup, '#home': leaveTable,
             '#addp': function () { A.addPlayer(function () { showResult(crewWin, stolen, pair, imps); }); } });
       }
 

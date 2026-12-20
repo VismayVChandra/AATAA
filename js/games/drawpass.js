@@ -19,6 +19,7 @@
       var opts = { secs: 45 };
       // a friend walks in: the next chain is passed through everyone, including them
       A.joinHook = function () { n = players.length; };
+      A.leaveHook = function () { n = players.length; };
       var themedW = (A.data.drawOcc || {})[A.occ()] || [];
       var words = A.occMix(A.unseenFirst('drawwords', A.data.drawwords.concat(themedW)), function (w) { return themedW.indexOf(w) >= 0; }), wi = 0;
 

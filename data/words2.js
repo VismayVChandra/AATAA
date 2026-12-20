@@ -43,4 +43,16 @@
     ['Android','iPhone'],['Charger','Power bank'],['Bluetooth','Hotspot'],['Gmail','Outlook'],['Zomato','Swiggy'],
     ['Instagram','Snapchat'],['Google','ChatGPT'],['Phone cover','Screen guard'],['PUBG','Free Fire'],['UPI','Credit card']
   ]);
+  W.desi = { label: 'Desi vibes', emoji: '🛺', pairs: [
+    ['Chappal','Flip-flops'],['Kurta','Sherwani'],['Dhaba','Food court'],['Lassi','Chaas'],['Auto rickshaw','Taxi'],
+    ['Dholak','Tabla'],['Ladoo','Barfi'],['Lungi','Pyjama'],['Dupatta','Saree'],['Kulhad','Glass'],
+    ['Paan','Supari'],['Cutting chai','Filter coffee'],['Gulab jamun','Rasgulla'],['Cycle rickshaw','Tonga'],['Pressure cooker','Tawa'],
+    ['Joint family','Nuclear family'],['Jugaad','Shortcut'],['Mithai box','Gift hamper']
+  ] };
+
+  W.games = { label: 'Games & hobbies', emoji: '🎲', pairs: [
+    ['Ludo','Carrom'],['Chess','Checkers'],['Kabaddi','Kho Kho'],['Kite flying','Paragliding'],['Antakshari','Karaoke'],
+    ['Gully cricket','Box cricket'],['Snakes and ladders','Monopoly'],['Cards','Dice'],['Painting','Sketching'],['Photography','Videography'],
+    ['Yoga','Zumba'],['Cycling','Running'],['Bowling','Billiards'],['Badminton','Tennis'],['Gaming','Binge-watching']
+  ] };
 })();

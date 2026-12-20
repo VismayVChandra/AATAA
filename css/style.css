@@ -619,3 +619,8 @@ button:focus:not(:focus-visible){outline:none}
 .faces2 i:first-child{margin-left:0}
 .faces2 em{font-size:12px;font-weight:800;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){.orbit .ring,.bigav .halo,#start .arr{animation:none}.screen[class*=slide-],.screen.leaving{animation:none}}
+
+/* someone is leaving: pick them in the sheet */
+.pchip.sel{border-color:var(--a1);background:linear-gradient(135deg,rgba(255,77,141,.28),rgba(255,154,60,.18));box-shadow:0 0 0 2px var(--a1)}
+.leavep{text-align:center;font-size:13px;margin:-4px 0 0}
+.leavep .link{color:var(--mute)}

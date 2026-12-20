@@ -17,6 +17,7 @@
       var scores, turn, queue;
       // a friend walks in: they play from the next round, which starts again from the first player
       A.joinHook = function () { n = players.length; if (scores) A.fit(scores); turn = 0; };
+      A.leaveHook = function (i) { n = players.length; if (scores) scores.splice(i, 1); turn = 0; };
 
       function allWords() {
         var d = A.data.charades;

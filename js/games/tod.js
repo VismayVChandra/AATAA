@@ -17,6 +17,7 @@
       var factUsed = {}, last = -1;
       // a friend walks in: they join this round, so they're due a turn soon
       A.joinHook = function () { A.fit(turns, Math.min.apply(null, turns)); };
+      A.leaveHook = function (i) { turns.splice(i, 1); factUsed = {}; last = -1; };
 
       // each pile is a shuffled deck that never repeats a prompt until the whole deck has been shown
       var memKey = { truth: 'truths', dare: 'dares', chaos: 'chaos' };
@@ -116,7 +117,7 @@
       }
 
       function forfeit(p) {
-        var f = A.pick(A.data.bomb.forfeits);
+        var f = A.forfeit();
         A.render('<div class="center"><div class="bigav">🙈</div><h1>Forfeit!</h1>' +
           '<div class="prompt"><small>' + A.esc(p.name) + ' must…</small><b>' + A.esc(f) + '</b></div>' +
           '<button class="btn primary big" id="ok">Done → next spin</button></div>', { '#ok': ready });

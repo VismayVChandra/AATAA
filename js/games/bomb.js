@@ -44,7 +44,7 @@
       function boom() {
         A.buzz([300, 100, 300]);
         A.sfx('boom');
-        var f = A.pick(A.data.bomb.forfeits);
+        var f = A.forfeit();
         A.render('<div class="center"><div class="boomtxt">💥 BOOM!</div>' +
           '<h2>Whoever is holding the phone…</h2>' +
           '<div class="prompt"><small>…takes this forfeit</small><b>' + A.esc(f) + '</b></div>' +

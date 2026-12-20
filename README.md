@@ -27,20 +27,23 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
   (no “Rank your friends” for strangers, no Never Have I Ever for kids) and the prompts (ice-breakers for strangers, work-safe for colleagues).
 - **Deep talk:** an optional vibe for friends and family that puts the honest, open-up prompts (still mild) ahead of the light ones.
 - **Hinglish (optional):** English is the default. The `EN`/`HI` switch in the header (and a choice on the first setup screen) turns on Hinglish, which
-  is Hindi written in English letters, for Truth or Dare, Would You Rather, Most Likely To, Never Have I Ever and Rank Your Friends. The choice is
-  remembered. Games without Hinglish yet stay in English, and so does any prompt that has no translation. The host voice prefers an Indian voice.
+  is Hindi written in English letters. It now covers every game (prompts, riddles, mystery stories, bomb categories and forfeits, rules and taglines)
+  and the app's own screens: home, setup, lineup, how-to-play, scoreboards and sheets. The choice is remembered. Anything without a translation
+  (game names, brand words, a few wordplay riddles that only work in English) stays in English. The host voice prefers an Indian voice.
 - **Fair Truth or Dare:** the spin gives everyone a turn before anyone goes twice (a turn tally is shown), no prompt repeats until the whole
   deck has been used, and the Done button unlocks after a few seconds so the answer is heard before anyone taps through.
 - **Pause anywhere:** the ⏸ button in the header stops every timer (bomb fuse, charades clock, duel) and shows the rules. Timers run on the
   real clock, so they never drift, and switching apps pauses a running timer automatically. Each lineup card has a 🔄 Swap button.
 - **Skip bad prompts:** Most Likely To, Never Have I Ever, Rank Your Friends and Riddle Rush each have a ⏭ Skip button.
-- **Fair Imposter:** nobody is the imposter twice before everyone has been once. Caught imposters get one last guess at the crew word (can be turned off), points add up across rounds with a scoreboard, and there are 12 word categories.
+- **Fair Imposter:** nobody is the imposter twice before everyone has been once. Caught imposters get one last guess at the crew word (can be turned off), points add up across rounds with a scoreboard, and there are 14 word categories plus "our own words".
 - **Crew memory & rivalries (`js/crew.js`):** wins, points, games played and Imposter records are kept on the phone per player name. A reigning champion (with win streaks: "defends the crown! 3 in a row" or "takes the crown from…") shows on the home screen, lineup and results, career titles are earned (Master Liar, Born Detective, Serial Winner, Night Legend…), and the 🏆 hall of fame screen lists everyone. Every result screen leads with "One more round 🔁" and a "Next up" suggestion from tonight's lineup. Nothing leaves the phone; "Reset our stats" erases it.
 - **Game Night recap card:** when a Game Night ends, "🌙 See the night recap" shows a tall shareable picture (1080×1350): the champion with their streak and title, the rest of the leaderboard, the games played, the length of the night and a "Who's taking the crown next time?" line. Share it straight to the group chat or save it. It is drawn in the browser (`A.drawRecap` in `js/crew.js`), nothing is uploaded.
 - **Easy for new users:** the home screen explains the 3 steps, setup can be skipped ("show me games"), the lineup puts the first game on top with a plain-English hint, the extras (Game Night, game of the day) sit below it, and one-time tips explain the lineup and the ⏸ pause button.
 - **Premium feel:** prompt cards spring in like dealt cards, dialogs rise like native sheets, scoreboard rows stagger in, leaderboard numbers count up, plus keyboard focus rings, dark native controls and tabular numbers. All motion respects reduced-motion settings.
 - **Names people love:** adding a friend opens a fun sheet (type a name, pick a face, live "Hi, name!" preview) followed by a welcome moment with a funny title ("Name the Chaos Captain"), confetti and the host voice. The real-names screen lets everyone type their name and tap their face to change it.
 - **A friend walks in mid-game:** the "➕ A friend just walked in" button on the end-of-round screens (Imposter, every scoreboard, Truth or Dare, Draw & Pass) and the Game Night hub adds a player (up to 12). They join from the next round; scores, turn order and the Game Night scoreboard all grow with them. Games with their own per-player state register `A.joinHook`.
+- **A friend heads home:** at a full table the same button turns into "👋 Someone's leaving", and the add-friend sheet has a "Someone's leaving instead?" link. Pick the friend, tap "Say bye": their score goes with them, everyone else keeps theirs, Game Night points follow, and nobody can leave below a game's minimum (Imposter needs 4). Games with per-player state register `A.leaveHook(index)` next to `A.joinHook`.
+- **Imposter, our own words:** the "✍️ Our own words" category lets one friend type the secret word (and a look-alike) in private. They sit out of the imposter draw that round, so nobody is spoiled. Two more categories: Desi vibes and Games & hobbies.
 - **Game Night survives a reload:** the plan and scoreboard are kept on the phone for 12 hours; the home screen offers “Resume Game Night”.
 - **Real names:** setup lets you type friends' real names instead of using nicknames.
 - **Updates:** phones already running an older version get a “New version ready” banner (it never reloads mid-game by itself).
@@ -113,7 +116,9 @@ lists what broke. Your saved preferences are backed up and restored.
 | Extra content for the base decks | `data/more.js` (add to the existing arrays) |
 
 Hinglish: `data/hi-tod.js` and `data/hi-games.js` hold a map of `"English prompt": "Hinglish prompt"`. To translate a new prompt, add its exact
-English text as the key. `node tests/check.js` flags translations whose English prompt no longer exists. Hinglish prompts should avoid
+English text as the key. `data/hi-more.js` has the same map for riddles, mysteries, bomb categories and forfeits. `data/hi-ui.js` holds `hiGames`
+(tagline and 3 rules per game, same `<b>` markup) and `hiUI` (`exact` phrases and `rx` patterns for lines with a name or number); the app's
+screens are translated as they appear, so game code needn't wrap labels. `node tests/check.js` flags translations whose English prompt no longer exists. Hinglish prompts should avoid
 gender-specific verbs where they can (use "jaaye" rather than "jayega").
 
 Age tiers: a plain string is for everyone; `{ t: "text", m: 1 }` needs 18+, `m: 2` needs 25+.

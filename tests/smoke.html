@@ -303,7 +303,7 @@
     click('#addp'); await sleep(40); q('#dlgin').value = 'Mira'; click('#dlgok'); await sleep(60);
     check(A.S.players.length === 6 && /6 still to go/.test(txt()), 'Truth or Dare counts the new friend as due a turn', txt().slice(0, 120));
     setCrowd('friends', 'young', 12); A.cur = rk; A.joinHook = null; rk.start(); await sleep(40); click('#end'); await sleep(60);
-    check(!q('#addp'), 'No add button once the room is full (12 players)');
+    check(!q('#addp') || /leaving/.test(q('#addp').textContent), 'Once the room is full (12 players) the button is "Someone’s leaving", not "add"');
     setCrowd('friends', 'young', 4); A.nightStart(A.planNight()); await sleep(50);
     check(!!q('#addp'), 'Game Night shows the add-a-friend button');
     click('#addp'); await sleep(40); q('#dlgin').value = 'Neel'; click('#dlgok'); await sleep(60);
@@ -484,6 +484,154 @@
     check(/scores/i.test(txt()), 'Who Am I? ends on a scores screen');
     check(errors.length === 0, 'No script errors in Who Am I?', errors.join(' | '));
     A.clock = realClock; fast(false);
+
+    /* 6i. Hinglish everywhere, a friend heading home, Imposter with your own words, forfeits that are plain text */
+    head('6i. Hinglish, leaving friends, own words');
+    errors.length = 0; setCrowd('friends', 'young', 5); fast(true);
+    // forfeits used to sometimes print "[object Object]"
+    var badForfeit = 0, nonStr = 0;
+    ['friends', 'kids', 'colleagues'].forEach(function (who) {
+      setCrowd(who, 'young', 5);
+      for (var fi = 0; fi < 120; fi++) { var ff = A.forfeit(); if (typeof ff !== 'string' || !ff) nonStr++; else if (/\[object|undefined/.test(ff)) badForfeit++; }
+    });
+    check(nonStr === 0 && badForfeit === 0, 'Forfeits are always plain, readable text', nonStr + ' not text, ' + badForfeit + ' broken');
+    setCrowd('friends', 'young', 5);
+
+    // Hinglish covers the screens, the game rules and text that changes while you look at it
+    A.night = null; A.cur = null; A.S.ready = false; A.setLang('hi'); A.showHome(); await sleep(60);
+    check(/Kamra shaant hai\?/.test(txt()) && /Koi sign-up nahi/.test(txt()), 'Home speaks Hinglish when it is switched on');
+    var probe = D.createElement('p'); probe.id = 'hiprobe'; probe.textContent = "What has hands but can't clap?"; D.body.appendChild(probe); await sleep(40);
+    check(/Kiske haath hain/.test(probe.textContent), 'A riddle that appears on screen is translated', probe.textContent);
+    probe.textContent = 'Time’s up!'; await sleep(40);
+    check(probe.textContent === 'Waqt khatam!', 'Text that changes while you look at it is translated too', probe.textContent);
+    probe.textContent = 'A name no dictionary knows'; await sleep(40);
+    check(probe.textContent === 'A name no dictionary knows', 'Text with no Hinglish stays English');
+    probe.parentNode.removeChild(probe);
+    var ruleMiss = [], tagMiss = [];
+    A.S.ready = true;
+    for (var hgi = 0; hgi < A.games.length; hgi++) {
+      var hgm = A.games[hgi], hgd = A.data.hiGames[hgm.id];
+      A.intro(hgm); await sleep(25);
+      var lis = A.$$('.howto .steps li');
+      hgd.rules.forEach(function (r, ri) {
+        var tmp = D.createElement('div'); tmp.innerHTML = r;
+        if (!lis[ri] || lis[ri].textContent.replace(/\s+/g, ' ').trim() !== tmp.textContent.replace(/\s+/g, ' ').trim()) ruleMiss.push(hgm.id + ' #' + (ri + 1));
+      });
+      if (!/[A-Za-z]/.test(A.gameTagline(hgm)) || A.gameTagline(hgm) === hgm.tagline) tagMiss.push(hgm.id);
+    }
+    check(ruleMiss.length === 0, 'Every game explains its 3 rules in Hinglish', ruleMiss.join(', '));
+    check(tagMiss.length === 0, 'Every game has a Hinglish tagline', tagMiss.join(', '));
+    A.setLang('en'); A.showHome(); await sleep(60);
+    check(/Silent room\?/.test(txt()) && !/Kamra shaant/.test(txt()), 'Switching back gives English again');
+    A.S.ready = true;
+
+    // a friend heads home: scores and names stay in step, minimums are respected
+    var g3 = A.games.filter(function (x) { return x.id === 'likely'; })[0];
+    setCrowd('friends', 'young', 5); A.cur = g3; A.joinHook = null; A.leaveHook = null;
+    var sc = [5, 4, 3, 2, 1];
+    A.results({ title: 'Test round', scores: sc, again: function () {}, quiet: true }); await sleep(30);
+    check(!!q('#addp') && /walked in/.test(q('#addp').textContent), 'The result screen offers to add a friend');
+    click('#addp'); await sleep(20);
+    check(!!q('#leavelink') && /leaving/i.test(q('#leavelink').textContent), 'The add-friend sheet has a "someone’s leaving" link');
+    click('#leavelink'); await sleep(20);
+    check(A.$$('#lvgrid .pchip').length === 5 && !!q('#dlgok') && q('#dlgok').disabled, 'The leave sheet lists everyone and waits for a choice');
+    var lvNames = A.S.players.map(function (p) { return p.name; });
+    click(A.$$('#lvgrid .pchip')[1]); await sleep(10);
+    check(A.$$('#lvgrid .pchip.sel').length === 1 && !q('#dlgok').disabled, 'Tapping a friend selects them and enables "Say bye"');
+    click('#dlgok'); await sleep(60);
+    check(A.S.players.length === 4 && A.S.count === 4 && A.S.players.map(function (p) { return p.name; }).join() === [lvNames[0], lvNames[2], lvNames[3], lvNames[4]].join(), 'The right friend leaves, everyone else stays in order', A.S.players.map(function (p) { return p.name; }).join());
+    check(sc.join() === '5,3,2,1', 'Their score leaves with them; the others keep theirs', sc.join());
+    check(A.$$('.pod').length === 3 && A.$$('.board li').length === 1 && !q('#dlg'), 'The scoreboard redraws for four players and the sheet closes');
+    check(!/undefined|NaN|\[object/.test(screenText()), 'The redrawn scoreboard has no broken text');
+
+    // the minimum for a game is respected
+    setCrowd('friends', 'young', 4); A.cur = A.games.filter(function (x) { return x.id === 'imposter'; })[0];
+    check(A.minPlayers() === 4 && !A.canLeave() && A.removePlayer(0) === null && A.S.players.length === 4, 'Nobody can leave below a game’s minimum');
+    check(!/leaving/.test(A.addPlayerBtn()), 'No leave option when the crowd is already at the minimum');
+    A.cur = g3; setCrowd('friends', 'young', 12); A.cur = g3;
+    check(/leaving/.test(A.addPlayerBtn()), 'At a full table the button turns into "Someone’s leaving"');
+    A.addPlayer(); await sleep(20);
+    check(!!q('#lvgrid') && !q('#jemo'), 'Adding to a full table opens the leave sheet instead');
+    A.closeDlg();
+
+    // Game Night points follow the leaver out
+    setCrowd('friends', 'young', 5); A.cur = g3;
+    A.night = { active: true, pts: [1, 2, 3, 4, 5], plan: [g3], idx: 0, played: [], t0: Date.now() };
+    A.removePlayer(2);
+    check(A.night.pts.join() === '1,2,4,5' && A.S.players.length === 4, 'Game Night points follow the friend who left', A.night.pts.join());
+    A.night = null;
+
+    // every game's own per-player state copes with a friend leaving mid-game
+    var leaveBad = [];
+    for (var lg = 0; lg < A.games.length; lg++) {
+      var lgm = A.games[lg];
+      setCrowd('friends', 'young', Math.max(5, lgm.min + 1)); A.cur = lgm; A.joinHook = null; A.leaveHook = null; errors.length = 0;
+      try { lgm.start(); await sleep(30); } catch (e) { leaveBad.push(lgm.id + ' start: ' + e.message); continue; }
+      try { A.removePlayer(1); } catch (e) { leaveBad.push(lgm.id + ' leave: ' + e.message); }
+      await sleep(30);
+      if (errors.length) leaveBad.push(lgm.id + ' after: ' + errors[0]);
+      if (BADTEXT.test(screenText())) leaveBad.push(lgm.id + ' text');
+      A.cleanup();
+    }
+    check(leaveBad.length === 0, 'Every game carries on when a friend leaves', leaveBad.join(' | '));
+
+    // Imposter with our own words
+    setCrowd('friends', 'young', 5); errors.length = 0;
+    var impO = A.games.filter(function (x) { return x.id === 'imposter'; })[0], realPA = A.passAround, grabbed = null;
+    A.passAround = function (players, fn) { grabbed = { players: players, fn: fn }; };
+    function ownRun(k, mode, w1, w2) {
+      grabbed = null; A.cur = impO; impO.start();
+      if (mode) click('[data-g="mode"][data-v="' + mode + '"]');
+      click('[data-g="cat"][data-v="own"]');
+      var note = q('#ownnote');
+      var shown = !!note && !note.hidden;
+      click('#go');
+      var asked = !!q('.pchip') && /making up the words/i.test(screenText());
+      click(A.$$('.pchip')[k]);
+      var passed = /Show me/.test(screenText()) && new RegExp(A.S.players[k].name).test(screenText());
+      click('#ok');
+      var f1 = q('#w1'), f2 = q('#w2');
+      if (f1) f1.value = w1; if (f2) f2.value = w2;
+      click('#wok');
+      return { shown: shown, asked: asked, passed: passed, hasW2: !!f2, secrets: grabbed ? grabbed.players.map(function (p, i) { return grabbed.fn(p, i); }) : null, err: (q('#werr') || {}).textContent };
+    }
+    var okShown = true, okTypist = true, okOne = true, okTexts = true, okFlow = true;
+    for (var orun = 0; orun < 10; orun++) {
+      var k = orun % 5, res = ownRun(k, 'confused', 'Chai', 'Coffee');
+      if (!res.shown) okShown = false;
+      if (!res.asked || !res.passed || !res.hasW2) okFlow = false;
+      if (!res.secrets) { okFlow = false; continue; }
+      var withCoffee = res.secrets.filter(function (s) { return /Coffee/.test(s); }).length;
+      if (withCoffee !== 1) okOne = false;
+      if (/Coffee/.test(res.secrets[k]) || !/Chai/.test(res.secrets[k])) okTypist = false;
+      if (res.secrets.filter(function (s) { return /Chai/.test(s); }).length !== 4) okTexts = false;
+    }
+    check(okShown, 'Choosing "Our own words" shows its explanation');
+    check(okFlow, 'Own words: pick who types, pass the phone, type two words, deal');
+    check(okOne, 'Own words: exactly one player gets the look-alike');
+    check(okTypist, 'Own words: the friend who typed the words is never the imposter');
+    check(okTexts, 'Own words: everyone else sees the crew word');
+    // clueless mode: one word, no look-alike box
+    var cl = ownRun(2, 'clueless', 'Chai', '');
+    check(cl.secrets && !cl.hasW2 && cl.secrets.filter(function (s) { return /IMPOSTER/.test(s); }).length === 1 && !/IMPOSTER/.test(cl.secrets[2]) && /Chai/.test(cl.secrets[2]),
+      'Own words, no-word mode: one imposter, never the one who typed', cl.secrets && cl.secrets.join(' / ').slice(0, 120));
+    // typing mistakes are caught kindly, and typed text is shown safely
+    grabbed = null; A.cur = impO; impO.start(); click('[data-g="mode"][data-v="confused"]'); click('[data-g="cat"][data-v="own"]'); click('#go'); click(A.$$('.pchip')[0]); click('#ok');
+    q('#w1').value = 'Tea'; q('#w2').value = ''; click('#wok');
+    check(!grabbed && /both/i.test((q('#werr') || {}).textContent || ''), 'Own words: a missing word is caught', (q('#werr') || {}).textContent);
+    q('#w2').value = 'tea'; click('#wok');
+    check(!grabbed && /different/i.test((q('#werr') || {}).textContent || ''), 'Own words: two identical words are caught', (q('#werr') || {}).textContent);
+    q('#w1').value = '<b>Boo</b>'; q('#w2').value = 'Hoo'; click('#wok');
+    var safe = grabbed ? grabbed.players.map(function (p, i) { return grabbed.fn(p, i); }).join('') : '';
+    check(!!grabbed && safe.indexOf('<b>Boo') < 0 && /&lt;b&gt;Boo/.test(safe), 'Own words: typed text can’t break the screen');
+    A.passAround = realPA; A.cleanup();
+    // two new categories
+    ['desi', 'games'].forEach(function (key) {
+      var cw = A.data.words[key];
+      check(!!cw && cw.pairs.length >= 15 && cw.pairs.every(function (p) { return p[0] && p[1] && p[0] !== p[1]; }), 'Word category "' + key + '" has 15+ distinct pairs');
+    });
+    check(errors.length === 0, 'No script errors in Hinglish, leaving and own words', errors.join(' | '));
+    A.S.lang = 'en'; A.cur = null; A.night = null; A.S.ready = true; fast(false);
 
     /* 7. pause really stops the clock */
     head('7. Pause and timers');

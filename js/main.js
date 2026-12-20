@@ -264,7 +264,7 @@
       var g = x.g, ac = A.accentFor(g.id);
       return '<div class="stepcard" style="--a1:' + ac[0] + ';--a2:' + ac[1] + '"><div class="num">' + (i + 1) + '</div>' +
         '<div class="pick"><span class="ribbon">' + x.role.label + '</span>' + fav(g.id) +
-        '<div class="row"><div class="gem">' + g.emoji + '</div><div><h2>' + A.esc(g.name) + '</h2><p class="mute small">' + A.esc(g.tagline) + '</p></div></div>' +
+        '<div class="row"><div class="gem">' + g.emoji + '</div><div><h2>' + A.esc(g.name) + '</h2><p class="mute small">' + A.esc(A.gameTagline(g)) + '</p></div></div>' +
         '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div>' +
         '<p class="why"><b>' + A.esc(x.why) + '.</b> ' + A.esc(x.role.note) + '</p>' +
         '<div class="pickbtns"><button class="btn primary" data-play="' + g.id + '">Let’s play</button>' +
@@ -333,13 +333,13 @@
     var faces = S.players.slice(0, 8).map(function (p) { return '<i title="' + A.esc(p.name) + '">' + p.emoji + '</i>'; }).join('') + (n > 8 ? '<em>+' + (n - 8) + '</em>' : '');
     A.render(
       '<div class="introhero stagger"><div class="bigav gem2"><span class="halo"></span>' + g.emoji + '</div><h1>' + A.esc(g.name) + '</h1>' +
-      '<p class="mute">' + A.esc(g.tagline) + '</p>' +
+      '<p class="mute">' + A.esc(A.gameTagline(g)) + '</p>' +
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span>' +
       (fitsN ? '<span class="okfit">✓ Fits your ' + n + '</span>' : '') + '</div></div>' +
-      '<div class="card howto"><h3>How to play</h3><ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
+      '<div class="card howto"><h3>How to play</h3><ol class="steps">' + A.gameRules(g).map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="whoplay"><div class="faces2">' + faces + '</div><span>' + n + ' playing tonight</span></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
-      { '#start': function () { A.cur = g; A.joinHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); A.crewPlay(); A.sessionPlayed.push(g.id); g.start();
+      { '#start': function () { A.cur = g; A.joinHook = null; A.leaveHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); A.crewPlay(); A.sessionPlayed.push(g.id); g.start();
           A.tip('pause', 'Tap ⏸ at the top any time to pause the timers or re-read the rules.', 1800); } },
       { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: 'How to play', accentId: g.id, mode: 'app' }
     );
@@ -480,7 +480,7 @@
   }
 
   A.nightHub = function () {
-    var N = A.night; A.cur = null; A.joinHook = null;
+    var N = A.night; A.cur = null; A.joinHook = null; A.leaveHook = null;
     if (!N || !N.active) return A.showPicks();
     if (N.idx >= N.plan.length) return A.nightFinal();
     A.nightSave();
@@ -491,10 +491,10 @@
     var any = N.pts.some(function (v) { return v > 0; });
     A.render(
       '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">🌙 Game night · game ' + (N.idx + 1) + ' of ' + N.plan.length + '</p>' +
-      '<h1>' + (N.idx === 0 ? 'Let’s <span class="grad">begin</span>' : 'Up <span class="grad">next</span>') + '</h1></div>' +
+      '<h1>' + (N.idx === 0 ? A.L('Let’s <span class="grad">begin</span>', 'Chalo <span class="grad">shuru karein</span>') : A.L('Up <span class="grad">next</span>', 'Ab <span class="grad">agla</span>')) + '</h1></div>' +
       '<div class="chain big">' + dots + '</div>' +
       '<div class="pick" style="--a1:' + ac[0] + ';--a2:' + ac[1] + '"><span class="ribbon">Game ' + (N.idx + 1) + '</span>' +
-      '<div class="row"><div class="gem">' + g.emoji + '</div><div><h2>' + A.esc(g.name) + '</h2><p class="mute small">' + A.esc(g.tagline) + '</p></div></div>' +
+      '<div class="row"><div class="gem">' + g.emoji + '</div><div><h2>' + A.esc(g.name) + '</h2><p class="mute small">' + A.esc(A.gameTagline(g)) + '</p></div></div>' +
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div>' +
       '<button class="btn primary big" id="go">Start ' + A.esc(g.name) + '</button></div>' +
       (any ? '<div class="card"><h3>🏆 Night scoreboard</h3>' + standings(N, 5) + '</div>' : '') +
