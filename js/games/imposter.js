@@ -142,8 +142,20 @@
           if (crewWin) { if (imps.indexOf(i) < 0) score[i] += 1; }
           else if (imps.indexOf(i) >= 0) score[i] += 2;
         });
+        if (A.crewImposter) A.crewImposter(imps, crewWin);
         showResult(crewWin, stolen, pair, imps);
         setTimeout(function () { A.confetti(crewWin ? 120 : 70); A.sfx(crewWin ? 'win' : 'lose'); A.buzz([40, 30, 40]); }, 300);
+      }
+
+      // leaving after a few rounds: whoever leads the scoreboard takes the crown in the crew's hall of fame
+      function leaveTable() {
+        if (A.crewResult && round > 0 && !leaveTable.done) {
+          leaveTable.done = true;
+          var rows = players.map(function (p, i) { return { p: p, s: score[i] }; }).sort(function (a, b) { return b.s - a.s; });
+          var line = A.crewResult('Imposter', rows);
+          if (line) A.toast(line, 2600);
+        }
+        A.showPicks();
       }
 
       function showResult(crewWin, stolen, pair, imps) {
@@ -157,7 +169,7 @@
           '<div class="stack"><button class="btn primary big" id="again">Next round · new words</button>' +
           '<button class="btn ghost" id="settings">Change settings</button>' + A.addPlayerBtn() +
           '<button class="btn ghost" id="home">Pick another game</button></div></div>',
-          { '#again': deal, '#settings': setup, '#home': function () { A.showPicks(); },
+          { '#again': deal, '#settings': setup, '#home': leaveTable,
             '#addp': function () { A.addPlayer(function () { showResult(crewWin, stolen, pair, imps); }); } });
       }
 

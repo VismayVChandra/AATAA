@@ -61,6 +61,7 @@
       '<p class="sub">Tell us who’s in the room. We’ll pick the games and run them right from your phone.</p>' +
       '<div class="pillrow"><span class="pill">' + A.games.length + ' games</span><span class="pill">No sign-up</span><span class="pill">Works offline</span>' +
       (A.streak() >= 2 ? '<span class="pill hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</div>' +
+      (S.ready ? A.champBanner() : '') +
       (S.ready ? '' : '<ol class="how3"><li><b>1</b>Tell us who’s there</li><li><b>2</b>Get your lineup</li><li><b>3</b>Pass the phone</li></ol>') +
       '<button class="btn primary big glow" id="start" style="max-width:340px">AATAA shuru! →</button>' +
       (saved ? '<button class="btn ghost" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
@@ -202,7 +203,7 @@
 
   /* ---------------- lineup ---------------- */
   A.newPicks = function () {
-    A.picks = A.recommend();
+    A.picks = A.recommend(); A.sessionPlayed = [];
     A.picks.forEach(function (x) { if (A.seen.indexOf(x.g.id) < 0) A.seen.push(x.g.id); });
     A.showPicks();
   };
@@ -256,12 +257,14 @@
       '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Tonight · ' + n + ' ' + (WHO_LABEL[S.who] || 'people') + (occLabel() ? ' · ' + A.esc(occLabel()) : '') + '</p>' +
       '<h1>Your <span class="grad">lineup</span></h1>' +
       '<p class="mute"><b>Start at #1</b> and work down: warm-up, main event, wildcard. Don’t fancy one? Tap Swap.</p></div>' +
+      A.champBanner() +
       '<div class="lineup">' + cards + '</div>' +
       (nightCard || daily ? '<p class="label" style="margin:6px 0 -4px">Or try something different</p>' : '') +
       nightCard +
       daily +
       '<div class="stack"><button class="btn ghost" id="other">🔀 Shuffle the lineup</button>' +
       (S.who === 'strangers' || S.who === 'kids' ? '' : '<button class="btn ghost" id="personal">✍️ Add inside jokes' + (personalCount ? ' · ' + personalCount + ' added' : '') + '</button>') +
+      (A.crewHasStats() ? '<button class="btn ghost" id="crew">🏆 Our crew’s hall of fame</button>' : '') +
       '<button class="btn ghost" id="edit">⚙️ Change the crowd</button>' +
       '<button class="btn ghost" id="invite">📲 Invite friends to AATAA</button></div>' +
       '<details class="all"><summary>Browse all games for ' + n + ' people</summary><div class="gamegrid">' + all + '</div></details>' +
@@ -269,6 +272,7 @@
       {
         '#night': function () { A.jingle(); A.nightStart(A.nightPlan); },
         '#personal': function () { A.showPersonal(); },
+        '#crew': function () { A.showCrew(); },
         '#resetmem': function () { A.resetMemory(); A.toast('Fresh start: all prompts are new again'); },
         '[data-fav]': function (e, el) {
           e.stopPropagation();
@@ -298,7 +302,7 @@
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div></div>' +
       '<div class="card howto"><h3>How to play</h3><ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
-      { '#start': function () { A.cur = g; A.joinHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); g.start();
+      { '#start': function () { A.cur = g; A.joinHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); A.crewPlay(); A.sessionPlayed.push(g.id); g.start();
           A.tip('pause', 'Tap ⏸ at the top any time to pause the timers or re-read the rules.', 1800); } },
       { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: g.name, accentId: g.id, mode: 'app' }
     );
@@ -497,7 +501,7 @@
     var N = A.night; A.cur = null;
     N.active = false; A.nightClear();
     A.results({
-      title: 'Champion of the night', emoji: '🏆', scores: N.pts, unit: 'pts', noNight: true,
+      title: 'Champion of the night', emoji: '🏆', scores: N.pts, unit: 'pts', noNight: true, crewKind: 'night',
       againLabel: 'Start another night', homeLabel: 'Back to the lineup',
       titles: [['Night Champion', 'Ruler of the Room', 'Main Character Tonight', 'Undisputed King/Queen'],
                ['Always Fun to Have', 'Still Here for the Snacks', 'Winning Hearts Instead', 'Rematch Pending']],

@@ -319,6 +319,42 @@
     check(/call everyone/.test(txt()), 'The real names screen has the friendly heading');
     check(errors.length === 0, 'No script errors adding friends', errors.join(' | '));
 
+    /* 6f. crew memory: wins, champion streaks, titles, hall of fame, next-up suggestion */
+    head('6f. Crew memory');
+    errors.length = 0; setCrowd('friends', 'young', 4); A.crewReset(); A.sessionPlayed = [];
+    var nm = A.S.players.map(function (p) { return p.name; });
+    A.newPicks(); await sleep(60);
+    A.cur = A.games.filter(function (x) { return x.id === 'likely'; })[0];
+    function board(sc) { return { title: 'Crown count', emoji: '👑', scores: sc, unit: '👑', again: function () {} }; }
+    A.results(board([3, 1, 0, 0])); await sleep(40);
+    check(/is the champion/.test(txt()), 'The first winner is crowned champion', txt().slice(0, 160));
+    check(A.crewStatsFor(nm[0]).w === 1 && A.crewStatsFor(nm[0]).pts === 3, 'The winner\'s win and points are remembered');
+    check(/One more round/.test(txt()), 'The main button invites one more round');
+    check(!!q('#nextup') && /Next up/.test(q('#nextup').textContent), 'A next-up game is suggested after every game');
+    var nuName = A.nextUp().name; click('#nextup'); await sleep(60);
+    check(new RegExp(nuName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(txt()) && !!q('#start'), 'Tapping next-up opens that game\'s how-to-play', nuName);
+    A.cur = A.games.filter(function (x) { return x.id === 'likely'; })[0];
+    A.results(board([5, 1, 0, 0])); await sleep(40);
+    check(/defends the crown! 2 in a row/.test(txt()), 'A repeat winner defends the crown with a streak');
+    A.results(board([0, 4, 1, 0])); await sleep(40);
+    check(new RegExp('New champion! ' + nm[1] + ' takes the crown from ' + nm[0]).test(txt()), 'A new winner dethrones the champion', txt().slice(0, 200));
+    A.cur = null; A.showPicks(); await sleep(60);
+    check(/is the reigning champion/.test(txt()) && /Who.s taking the crown/.test(txt()), 'The lineup shows the reigning champion');
+    check(!!q('#crew'), 'The lineup links to the crew hall of fame');
+    A.S.ready = true; A.showHome(); await sleep(40);
+    check(/reigning champion/.test(txt()), 'The home screen shows the reigning champion once you have played');
+    A.crewImposter([0], true); A.crewImposter([0], true); A.crewImposter([0], true); A.crewImposter([0], true); await sleep(10);
+    check(A.crewStatsFor(nm[0]).caught === 4 && A.crewStatsFor(nm[1]).crewW === 4, 'Imposter rounds are remembered per player');
+    check(A.crewTitle(nm[0]) !== null, 'Enough history earns a career title', String(A.crewTitle(nm[0])));
+    A.showCrew(); await sleep(60);
+    check(A.$$('.crewcard').length === 4 && /hall of fame/i.test(txt()), 'The hall of fame lists every player');
+    var plays0 = (A.crewStatsFor(nm[2]) || {}).g || 0;
+    A.cur = null; var wai2 = A.games.filter(function (x) { return x.id === 'whoami'; })[0]; A.intro(wai2); await sleep(40); click('#start'); await sleep(60);
+    check((A.crewStatsFor(nm[2]).g || 0) === plays0 + 1 && A.sessionPlayed.indexOf('whoami') >= 0, 'Starting a game counts a game played for everyone in the room');
+    A.cur = null; A.crewReset();
+    check(A.champBanner() === '', 'Resetting the hall of fame clears the champion');
+    check(errors.length === 0, 'No script errors in crew memory', errors.join(' | '));
+
     /* 6e. first-time guidance: how-it-works strip, quick start, lineup order, one-time tips */
     head('6e. Guidance for new users');
     errors.length = 0; setCrowd('friends', 'young', 5);

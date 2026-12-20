@@ -668,6 +668,9 @@
     var medals = ['🥇', '🥈', '🥉'];
     var inNight = !!(A.night && A.night.active && !o.noNight);
     if (inNight && A.night.awarded !== A.night.idx) A.nightAward(rows);
+    // the crew's hall of fame: wins, points and the reigning champion are remembered on this phone
+    if (!o.quiet && !o._rec && A.crewResult) { o._rec = true; o._champ = A.crewResult(String(o.title).replace(/<[^>]+>/g, ''), rows, o.crewKind); }
+    var nextG = !inNight && A.nextUp ? A.nextUp() : null;
     var badges = [];                       // [{p, text}]
     if (o.titles && rows.length > 1 && rows[0].s > rows[rows.length - 1].s) {
       badges.push({ p: rows[0].p, text: A.pick(o.titles[0]) });
@@ -692,15 +695,18 @@
         return '<li><span class="m">' + (medals[idx] || (idx + 1)) + '</span><span class="nm">' + A.who(r.p) + '</span><span class="pts"><span data-count="' + r.s + '">' + r.s + '</span> ' + unit + '</span></li>';
       }).join('') + '</ol>' : '') +
       (badges.length ? '<div class="badges">' + badges.map(function (b) { return '<div class="badge">🏷️ ' + A.who(b.p) + ' <span>' + A.esc(b.text) + '</span></div>'; }).join('') + '</div>' : '') +
+      (o._champ ? '<p class="champline">' + A.esc(o._champ) + '</p>' : '') +
       (o.line ? '<p class="mute">' + o.line(rows) + '</p>' : '') +
       '<div class="stack">' +
       (inNight ? '<button class="btn primary big" id="home">Continue the night ▶</button>'
-               : '<button class="btn primary big" id="again">' + (o.againLabel || 'Play again') + '</button>') +
+               : '<button class="btn primary big" id="again">' + (o.againLabel || 'One more round 🔁') + '</button>') +
+      (nextG ? '<button class="btn ghost" id="nextup">➡️ Next up: ' + nextG.emoji + ' ' + A.esc(nextG.name) + '</button>' : '') +
       '<button class="btn ghost" id="share">📤 Share this result</button>' + A.addPlayerBtn() +
       (inNight ? '' : '<button class="btn ghost" id="home">' + (o.homeLabel || 'Pick another game') + '</button>') + '</div></div>',
       {
         '#addp': function () { A.addPlayer(function () { A.fit(o.scores); A.results(Object.assign({}, o, { quiet: true })); }); },
         '#again': o.again,
+        '#nextup': function () { if (A.intro && nextG) A.intro(nextG); },
         '#share': function () { A.shareCard(String(o.title).replace(/<[^>]+>/g, ''), o.emoji || '🏆', shareLines); },
         '#home': function () { if (o.home) o.home(); else A.showPicks(); }
       });
