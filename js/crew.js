@@ -20,7 +20,7 @@
   }
 
   A.crewGet = load;
-  A.crewReset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
+  A.crewReset = function () { try { localStorage.removeItem(KEY); } catch (e) {} if (A.progReset) A.progReset(); };
   A.crewStatsFor = function (name) { var d = load(); return d.p[String(name).toLowerCase()] || null; };
   A.crewHasStats = function () {
     var d = load();
@@ -84,6 +84,7 @@
       else if (crewWin) s.crewW++;
     });
     save(d);
+    if (A.progImposter) A.progImposter(crewWin);
   };
 
   // "Next up": the next game from tonight's lineup that this crew hasn't played yet, so there is always an easy next step
@@ -170,7 +171,9 @@
     if (strip) x.fillText(strip, 540, by + 46);
     x.fillStyle = '#a9a1d4'; x.font = '600 30px ' + SANS;
     var meta = d.games.length + ' game' + (d.games.length === 1 ? '' : 's') + ' · ' + rows.length + ' players' + (d.mins ? ' · ' + d.mins + ' min' : '');
-    x.fillText(meta, 540, by + 98);
+    var inf = A.progInfo ? A.progInfo() : null;
+    if (inf && inf.lv > 1) meta += ' · Crew Lv ' + inf.lv + ' ' + inf.name;
+    x.fillText(fitText(x, meta, 940, '600 30px ' + SANS, 22), 540, by + 98);
 
     // the hook
     x.fillStyle = '#fff'; x.font = '800 38px ' + SANS + ',' + EMO; x.fillText('Who’s taking the crown next time? 👑', 540, 1254);
@@ -219,11 +222,12 @@
       '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">Hall of fame</p>' +
       '<h1>Your <span class="grad">crew</span></h1>' +
       '<p class="mute">' + (d.nights ? d.nights + ' Game Night' + (d.nights > 1 ? 's' : '') + ' played · ' : '') + 'Stats stay on this phone, matched by name.</p></div>' +
-      A.champBanner() + '<div class="stack">' + cards + '</div>' +
+      A.champBanner() + (A.progCard ? A.progCard() : '') + '<div class="stack">' + cards + '</div>' +
+      (A.progBadgesHtml ? A.progBadgesHtml() : '') +
       '<div class="stack"><button class="btn ghost" id="crewreset">Reset our stats</button></div>',
       {
         '#crewreset': function () {
-          A.dialog({ title: 'Reset the hall of fame?', text: 'All wins, titles and the champion are erased on this phone.', ok: 'Reset', cancel: 'Keep', danger: true,
+          A.dialog({ title: 'Reset the hall of fame?', text: 'All wins, titles, XP, badges and the champion are erased on this phone.', ok: 'Reset', cancel: 'Keep', danger: true,
             onOk: function () { A.crewReset(); A.toast('Fresh start 🧹'); A.showCrew(); } });
         }
       },

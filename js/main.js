@@ -59,24 +59,27 @@
       '<h1 class="logo xl" aria-label="AATAA"><span>A</span><span>A</span><span class="tbl">T</span><span>A</span><span>A</span></h1>' +
       '<p class="tagline">Silent room? <b>AATAA shuru.</b></p>' +
       '<p class="sub">Tell us who’s in the room. We’ll pick the games and run them right from your phone.</p>' +
-      (S.ready ? A.champBanner() : '') +
+      (S.ready ? A.champBanner() : '') + A.progPill() +
       '<button class="btn primary big glow" id="start" style="max-width:340px"><span>AATAA shuru!</span><i class="arr" aria-hidden="true">→</i></button>' +
       (saved ? '<button class="btn ghost" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
       (S.ready ? '<button class="btn ghost" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
       (S.ready ? '' : '<ol class="how3"><li><b>1</b>Tell us who’s there</li><li><b>2</b>Get your lineup</li><li><b>3</b>Pass the phone</li></ol>') +
       '<p class="trust"><span>' + A.games.length + ' games</span><i></i><span>No sign-up</span><i></i><span>Works offline</span>' +
       (A.streak() >= 2 ? '<i></i><span class="hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</p>' +
-      '<button class="link" id="install" hidden>⬇ Install the app</button>' +
+      '<p class="homelinks"><button class="link" id="inviteh">📲 Invite friends (QR)</button><button class="link" id="install" hidden>⬇ Install the app</button></p>' +
       '<div class="ticker"><div class="track">' + names + names + '</div></div></div>',
       {
         '#start': function () { A.jingle(); A.leaveTo(function () { wizard(0, 'fwd'); }); },
         '#resume': function () { A.nightResume(); },
+        '#lvlpill': function () { A.showCrew(); },
+        '#inviteh': function () { A.showInvite(); },
         '#again': function () { A.syncPlayers(); finish(); },
         '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; A.$('#install').hidden = true; } }
       },
       { back: null, mode: 'home', title: 'AATAA' }
     );
     if (installEvt) A.$('#install').hidden = false;
+    A.progCalm();
   };
 
   /* ---------------- wizard ---------------- */
@@ -124,9 +127,12 @@
         '<div class="count"><button class="rbtn" id="minus" aria-label="fewer">−</button><div class="numwrap"><div class="bignum" id="cnt">' + S.count + '</div><span class="numlab">people</span></div><button class="rbtn" id="plus" aria-label="more">+</button></div>' +
         '<div class="bubbles" id="plist"></div>' +
         '<div class="tweaks"><div class="trow"><span>Nicknames</span><div class="packs">' + Object.keys(A.data.packs).map(function (k) {
-          var p = A.data.packs[k]; return A.chip('pack', k, p.icon + ' ' + p.label, S.pack === k);
+          var p = A.data.packs[k];
+          return A.packOpen(k) ? A.chip('pack', k, p.icon + ' ' + p.label, S.pack === k)
+            : '<button class="chip locked" data-g="pack" data-v="' + k + '" aria-label="' + A.esc(p.label) + ' nicknames, unlocks at level ' + p.lv + '">🔒 ' + p.label + '</button>';
         }).join('') + '<button class="chip" id="shuf">🔀 Shuffle</button></div></div>' +
         '<div class="trow"><span>Prompts in</span><div class="segctl">' + A.chip('lang', 'en', 'English', A.lang() === 'en') + A.chip('lang', 'hi', 'Hinglish', A.lang() === 'hi') + '</div></div>' +
+        '<div class="trow"><span>Surprises</span><div class="segctl">' + A.chip('surp', 'on', 'On', A.surpriseOn()) + A.chip('surp', 'off', 'Off', !A.surpriseOn()) + '</div></div>' +
         '<button class="btn ghost slim" id="names">✏️ Use real names &amp; pick faces</button></div>' +
         '<p class="mute small" style="text-align:center">Tap a face to rename it. In a hurry? <button class="link" id="quick">⚡ Skip the questions</button></p></div>';
       h['#quick'] = function () { S.ready = true; A.save(); finish(); };
@@ -135,7 +141,16 @@
       h['#shuf'] = function () { A.makePlayers(); draw(); };
       h['#names'] = function () { A.showNames(); };
       h['.chip[data-g="lang"]'] = function (e, el) { A.setLang(el.dataset.v); };
+      h['.chip[data-g="surp"]'] = function (e, el) {
+        S.surprise = el.dataset.v === 'on'; A.save();
+        A.$$('.chip[data-g="surp"]').forEach(function (c) { c.classList.toggle('on', c === el); });
+        A.toast(S.surprise ? '🎁 Surprises on' : 'Surprises off');
+      };
       h['.chip[data-g="pack"]'] = function (e, el) {
+        if (el.classList.contains('locked')) {
+          var need = (A.data.packs[el.dataset.v] || {}).lv || 2;
+          A.toast('🔒 Unlocks at crew level ' + need + '. Play a few games!', 2400); return;
+        }
         S.pack = el.dataset.v;
         A.$$('.chip[data-g="pack"]').forEach(function (c) { c.classList.toggle('on', c === el); });
         A.makePlayers(); draw(); A.save();
@@ -319,11 +334,12 @@
         },
         '#other': function () { A.newPicks(); },
         '#edit': function () { wizard(0); },
-        '#invite': function () { A.invite(); }
+        '#invite': function () { A.showInvite(); }
       },
       { back: function () { wizard(steps().length - 1, 'back'); }, title: 'Tonight', mode: 'app' }
     );
     A.tip('lineup', 'Tap “Let’s play” on #1 to begin. You can change the crowd or swap games any time.');
+    A.progCalm();
   };
 
   /* ---------------- how to play ---------------- */
@@ -339,7 +355,7 @@
       '<div class="card howto"><h3>How to play</h3><ol class="steps">' + A.gameRules(g).map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="whoplay"><div class="faces2">' + faces + '</div><span>' + n + ' playing tonight</span></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
-      { '#start': function () { A.cur = g; A.joinHook = null; A.leaveHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); A.crewPlay(); A.sessionPlayed.push(g.id); g.start();
+      { '#start': function () { A.cur = g; A.joinHook = null; A.leaveHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); A.crewPlay(); A.progStart(g.id); A.sessionPlayed.push(g.id); g.start();
           A.tip('pause', 'Tap ⏸ at the top any time to pause the timers or re-read the rules.', 1800); } },
       { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: 'How to play', accentId: g.id, mode: 'app' }
     );
@@ -492,7 +508,7 @@
     A.render(
       '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">🌙 Game night · game ' + (N.idx + 1) + ' of ' + N.plan.length + '</p>' +
       '<h1>' + (N.idx === 0 ? A.L('Let’s <span class="grad">begin</span>', 'Chalo <span class="grad">shuru karein</span>') : A.L('Up <span class="grad">next</span>', 'Ab <span class="grad">agla</span>')) + '</h1></div>' +
-      '<div class="chain big">' + dots + '</div>' +
+      '<div class="chain big">' + dots + '</div>' + A.twistBar() +
       '<div class="pick" style="--a1:' + ac[0] + ';--a2:' + ac[1] + '"><span class="ribbon">Game ' + (N.idx + 1) + '</span>' +
       '<div class="row"><div class="gem">' + g.emoji + '</div><div><h2>' + A.esc(g.name) + '</h2><p class="mute small">' + A.esc(A.gameTagline(g)) + '</p></div></div>' +
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div>' +
@@ -510,7 +526,9 @@
             onOk: function () { A.night = null; A.nightClear(); A.showPicks(); } });
         }, title: 'Game night', mode: 'app', accentId: g.id }
     );
-    A.say(N.idx === 0 ? 'Welcome to game night. First up: ' + g.name : 'Up next: ' + g.name);
+    if (!N._noSay) A.say(N.idx === 0 ? 'Welcome to game night. First up: ' + g.name : 'Up next: ' + g.name);
+    A.surpriseNight();
+    A.progCalm();
   };
 
   // runs when a game ends inside a night: award points (or ask who starred) and move on
@@ -526,7 +544,7 @@
       '<button class="btn ghost" id="skip">Nobody / skip</button></div>',
       {
         '.pchip': function (e, el) {
-          var k = +el.dataset.i; N.pts[k] += 3; A.toast('🌙 ' + S.players[k].name + ' +3');
+          var k = +el.dataset.i, mv = A.twistMult(); N.pts[k] += 3 * mv; A.toast('🌙 ' + S.players[k].name + ' +' + 3 * mv);
           N.idx++; A.nightHub();
         },
         '#skip': function () { N.idx++; A.nightHub(); }

@@ -77,7 +77,7 @@
       function deal(custom) {
         if (custom && custom.preventDefault) custom = null;
         var key = opts.cat === 'random' ? A.pick(Object.keys(A.data.words)) : opts.cat, cat, pair;
-        if (custom) { cat = { emoji: '✍️', label: 'Our own words' }; pair = custom.pair; }
+        if (custom) { cat = { emoji: '✍️', label: 'Our own words' }; pair = custom.pair; if (A.progEvent) A.progEvent('own'); }
         else {
           if (key === 'own') key = A.pick(Object.keys(A.data.words));
           cat = A.data.words[key]; pair = A.unseenFirst('words:' + key, cat.pairs)[0];

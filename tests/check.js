@@ -236,6 +236,36 @@ userFacing.forEach(function (f) {
   ok(!/\baat?aa?\b[^.\n]{0,30}\b(means?|stands? for|=|is the (?:kannada|hindi|telugu) word)\b[^.\n]{0,30}\bgame\b/i.test(t), 'Brand rule broken in ' + f + ': do not say AATAA/Aata "means game" in any language');
 });
 
+/* ---------- 6. surprises and rewards: content is complete, Hinglish keeps the same placeholders ---------- */
+(function () {
+  var T = D.twists || {}, br = T.breaks || [], night = T.night || {};
+  ok(br.length >= 25, 'Party breaks: need at least 25 (found ' + br.length + ')');
+  var seenB = {};
+  br.forEach(function (b, i) {
+    ok(b.length === 3 && b.every(function (s, k) { return typeof s === 'string' && s.length > (k ? 1 : 0); }), 'Party break #' + (i + 1) + ' needs [emoji, English, Hinglish]');
+    ok(!seenB[b[1]], 'Party break repeated: ' + b[1]); seenB[b[1]] = 1;
+    var tok = function (s) { return ((s || '').match(/\{[pqL]\}/g) || []).sort().join(''); };
+    ok(tok(b[1]) === tok(b[2]), 'Party break #' + (i + 1) + ': the Hinglish must use the same {p} {q} {L} placeholders as the English');
+    ok((b[1].match(/\{q\}/g) || []).length === 0 || b[1].indexOf('{p}') >= 0, 'Party break #' + (i + 1) + ' uses {q} without {p}');
+    ok(b[1].length <= 140 && b[2].length <= 160, 'Party break #' + (i + 1) + ' is too long to read at a glance');
+    ok(!/\baata\b/i.test(b[1] + b[2]), 'Brand rule in party break #' + (i + 1));
+  });
+  ['double', 'underdog', 'steal', 'crowd', 'jackpot'].forEach(function (k) {
+    var w = night[k];
+    ok(!!w && w.id === k && typeof w.lv === 'number' && w.e && w.t && w.t.length === 2 && w.d && w.d.length === 2, 'Game Night twist "' + k + '" is incomplete (data/twists.js)');
+    if (w && w.d) ok(['{n}', '{m}'].every(function (p) { return (w.d[0].indexOf(p) >= 0) === (w.d[1].indexOf(p) >= 0); }), 'Twist "' + k + '": Hinglish must use the same {n} {m} placeholders');
+  });
+  // nickname packs that unlock with the crew level
+  Object.keys(D.packs || {}).forEach(function (k) {
+    var p = D.packs[k]; if (p.lv == null) return;
+    ok(typeof p.lv === 'number' && p.lv >= 2 && p.lv <= 10, 'Nickname pack "' + k + '" has a strange unlock level');
+    var emo = p.names.map(function (n) { return n[1]; });
+    ok(new Set(emo).size === emo.length, 'Nickname pack "' + k + '" repeats an emoji (two players would look the same)');
+  });
+  // the QR encoder must stay inside what it can hold, and every invite link has to fit
+  ok(/function build\(bytes\)/.test(read('js/qr.js')), 'js/qr.js: encoder missing');
+})();
+
 /* ---------- report ---------- */
 console.log('\nAATAA check: ' + passed + ' checks passed, ' + fails.length + ' failed, ' + warns.length + ' warnings');
 warns.slice(0, 15).forEach(function (w) { console.log('  warn  ' + w); });

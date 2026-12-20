@@ -292,6 +292,32 @@
     [/^Start (.+)$/, '$1 shuru karo'],
     [/^Who starred in (.+)\?$/, '$1 mein star kaun tha?']
   ];
+  // invite QR, crew level and badges, surprises
+  Object.assign(X, {
+    'Invite friends': 'Dosto ko bulao',
+    'Point a friend’s camera here. AATAA opens right in their browser: no app, no sign-up, free.': 'Dost ka camera yahan lagao. AATAA seedha browser mein khulta hai: koi app nahi, koi sign-up nahi, free.',
+    'Send the link': 'Link bhejo', 'Copy the link': 'Link copy karo', 'Show bigger for the room': 'Kamre ke liye bada dikhao',
+    'Tap anywhere to close': 'Band karne ke liye kahin bhi tap karo', 'Link copied': 'Link copy ho gaya',
+    'Invite friends (QR)': 'Dosto ko invite karo (QR)', 'Invite friends to AATAA': 'Dosto ko AATAA pe bulao',
+    'XP comes from playing: games, finishing rounds, trying new games and Game Nights.': 'XP khelne se milta hai: games, rounds poore karna, naye games try karna aur Game Nights.',
+    'Reset our stats': 'Humare stats reset karo',
+    'Start your first game': 'Apna pehla game shuru karo', 'Play 5 different games': '5 alag games khelo', 'Play every game': 'Har game khelo',
+    'Finish a Game Night': 'Ek Game Night poori karo', 'Finish 3 Game Nights': '3 Game Nights poori karo',
+    'Finish a game with 8 or more players': '8 ya zyada logon ke saath game poora karo', 'Finish a game with just 2 players': 'Sirf 2 players ke saath game poora karo',
+    'Catch an imposter': 'Imposter ko pakdo', 'Win as the imposter': 'Imposter bankar jeeto', 'Play 3 days in a row': 'Lagatar 3 din khelo',
+    'Finish a game in Hinglish': 'Hinglish mein ek game poora karo', 'Play Imposter with your own words': 'Apne words ke saath Imposter khelo',
+    'Welcome a friend mid-game': 'Game ke beech mein kisi dost ka swagat karo', 'Tap “One more round” 3 times': '“One more round” 3 baar dabao',
+    'Get a surprise twist in Game Night': 'Game Night mein surprise twist pao', 'Do 3 party breaks': '3 party breaks karo',
+    'Show the invite QR to a friend': 'Dost ko invite QR dikhao', 'Reach level 5': 'Level 5 tak pahuncho', 'Start 50 games': '50 games shuru karo',
+    'Surprises': 'Surprises'
+  });
+  R.push(
+    [/^Unlocks at crew level (\d+)\. Play a few games!$/, 'Level $1 pe unlock hoga. Kuch games khelo!'],
+    [/^Level (\d+) unlocks: (.+)$/, 'Level $1 pe unlock hoga: $2'],
+    [/^(\d+) XP · (\d+) to level (\d+)$/, '$1 XP · level $3 ke liye $2 baaki'],
+    [/^Badges · (\d+) of (\d+)$/, 'Badges · $1 / $2'],
+    [/^Level (\d+) · (.+)$/, 'Level $1 · $2']
+  );
   Object.keys(X).forEach(function (k) { if (X[k] !== k) D.hiUI.exact[k] = X[k]; });
   R.forEach(function (r) { D.hiUI.rx.push(r); });
 })();

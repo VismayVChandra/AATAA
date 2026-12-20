@@ -412,7 +412,7 @@
     check(!!q('#names') && /Step 1 of 6/.test(q('#title').textContent), 'Setup opens on "Step 1 of 6"');
     check(!!q('.screen.slide-fwd'), 'Setup slides in from the right going forward');
     check(A.$$('.seg.now').length === 1 && A.$$('.seg.on').length === 1, 'Only the current progress segment animates');
-    check(!!q('.segctl') && A.$$('.segctl .chip').length === 2 && /Hinglish/.test(q('.segctl').textContent), 'Language is a compact switch');
+    check(!!q('.segctl') && A.$$('.segctl')[0].querySelectorAll('.chip').length === 2 && /Hinglish/.test(q('.segctl').textContent), 'Language is a compact switch');
     check(A.$$('.tweaks .chip[data-g="pack"]').length >= 3, 'Nickname themes sit in one scrolling row');
     click('#next'); await sleep(40);
     check(/Step 2 of 6/.test(q('#title').textContent) && /know each other/i.test(q('h1').textContent), 'Continue moves to step 2');
@@ -632,6 +632,203 @@
     });
     check(errors.length === 0, 'No script errors in Hinglish, leaving and own words', errors.join(' | '));
     A.S.lang = 'en'; A.cur = null; A.night = null; A.S.ready = true; fast(false);
+
+    /* 6j. invite QR, crew level and badges, surprises */
+    head('6j. QR, crew level, surprises');
+    errors.length = 0; setCrowd('friends', 'young', 5); fast(true); A.progReset(); A.fxForce = false; A.S.surprise = true;
+    var realRandom = W.Math.random;
+
+    // the QR code
+    var qq = A.qr('https://vismayvchandra.github.io/AATAA/');
+    check(!!qq && qq.version === 3 && qq.size === 29, 'The invite link fits a version 3 QR code', qq && qq.version);
+    var finderOK = true;
+    [[0, 0], [22, 0], [0, 22]].forEach(function (o) {
+      for (var fy = 0; fy < 7; fy++) for (var fx = 0; fx < 7; fx++) {
+        var edge = fx === 0 || fy === 0 || fx === 6 || fy === 6, core = fx >= 2 && fx <= 4 && fy >= 2 && fy <= 4;
+        if (qq.get(o[0] + fx, o[1] + fy) !== (edge || core)) finderOK = false;
+      }
+    });
+    check(finderOK, 'The three corner squares of the QR code are drawn correctly');
+    check(qq.get(8, 6) === true && qq.get(9, 6) === false && qq.get(6, 8) === true, 'The timing pattern alternates');
+    check(A.qr('x'.repeat(400)) === null, 'Text that is too long for the code is refused instead of drawn wrong');
+    check(/^<svg/.test(A.qrSvg('hello')) && /viewBox/.test(A.qrSvg('hello')), 'The QR code is drawn as a sharp SVG');
+    A.S.ready = false; A.showHome(); await sleep(40);
+    check(!!q('#inviteh'), 'Home has a small invite link');
+    click('#inviteh'); await sleep(50);
+    check(!!q('.qrcard svg') && !!q('#qshare') && !!q('#qcopy') && !!q('#qfull') && /Scan to/.test(screenText()), 'The invite screen shows the code with share, copy and bigger');
+    var xpInv = A.progGet().xp;
+    check(A.progGet().c.inv === 1 && xpInv >= 10, 'Opening the invite screen counts, and gives XP the first time', 'xp ' + xpInv);
+    click('#qfull'); await sleep(20);
+    check(!!q('#qrfull .qrsvg'), 'Bigger-for-the-room shows the code full screen');
+    click('#qrfull'); await sleep(20);
+    check(!q('#qrfull'), 'Tapping the big code closes it');
+    A.showHome(); click('#inviteh'); await sleep(30);
+    check(A.progGet().c.inv === 2 && A.progGet().xp === xpInv, 'Opening it again gives no extra XP');
+
+    // XP, levels, unlocks
+    A.progReset();
+    var li0 = A.progInfo();
+    check(li0.lv === 1 && li0.xp === 0 && li0.name === 'Silent Room', 'A new crew starts at level 1');
+    A.progStart('likely'); A.progStart('wyr');
+    var tk = A.progTake();
+    check(A.progGet().xp === 60 && A.progLevel() === 2 && !!tk.lv && tk.lv.from === 1 && tk.lv.to === 2, 'Two new games give XP and reach level 2', 'xp ' + A.progGet().xp);
+    check(tk.ach.length === 1 && tk.ach[0].id === 'first' && !!A.progGet().ach.first, 'The first game earns the First Round badge');
+    A.progStart('likely');
+    check(A.progGet().xp === 70, 'Replaying a game is worth less than a new one', 'xp ' + A.progGet().xp);
+    ['bomb', 'tod', 'riddles'].forEach(function (id) { A.progStart(id); });
+    check(!!A.progGet().ach.explorer, 'Five different games earn the Explorer badge');
+    A.progTake();
+
+    // nickname packs unlock with the level
+    A.progReset(); A.S.pack = 'avengers';
+    check(!A.packOpen('memes') && !A.packOpen('space') && A.packOpen('avengers'), 'Level 1 has the classic packs only');
+    A.showSetup(); await sleep(60);
+    check(A.$$('.chip.locked').length === 2 && /Memes/.test(q('.chip.locked').textContent), 'Locked packs show a lock in setup');
+    click('.chip.locked'); await sleep(20);
+    check(A.S.pack === 'avengers' && /level 3/.test((q('#toast') || {}).textContent || ''), 'Tapping a locked pack explains what unlocks it and changes nothing', (q('#toast') || {}).textContent);
+    A.progAdd(100, 'test'); A.progTake();
+    check(A.progLevel() === 3 && A.packOpen('memes') && !A.packOpen('space'), 'Level 3 unlocks the Memes nicknames');
+    A.progAdd(350, 'test'); A.progTake();
+    check(A.progLevel() === 6 && A.packOpen('space'), 'Level 6 unlocks the Space nicknames');
+    A.showSetup(); await sleep(60);
+    check(A.$$('.chip.locked').length === 0, 'Nothing is locked any more at level 6');
+    click('.chip[data-g="pack"][data-v="memes"]'); await sleep(30);
+    check(A.S.pack === 'memes' && A.S.players.length === A.S.count && A.S.players.every(function (p) { return p.name && p.emoji; }), 'An unlocked pack can be used for nicknames');
+    A.S.pack = 'avengers'; A.makePlayers();
+
+    // the surprises switch
+    A.showSetup(); await sleep(60);
+    check(A.$$('.chip[data-g="surp"]').length === 2 && A.surpriseOn(), 'Setup has a Surprises on/off switch, on by default');
+    click('.chip[data-g="surp"][data-v="off"]'); await sleep(20);
+    check(A.S.surprise === false && !A.surpriseOn() && !A.surpriseOK(), 'Switching surprises off sticks');
+    click('.chip[data-g="surp"][data-v="on"]'); await sleep(20);
+    check(A.surpriseOn(), 'Switching them back on works');
+
+    // the results screen shows what was earned
+    A.progReset(); setCrowd('friends', 'young', 5); A.cur = A.games.filter(function (x) { return x.id === 'likely'; })[0]; A.night = null;
+    A.progStart('likely'); A.progStart('wyr');
+    A.results({ title: 'Test round', scores: [4, 3, 2, 1, 0], again: function () {} }); await sleep(120);
+    check(!!q('#xpchip') && /\+\d+ XP/.test(q('#xpchip').textContent) && /Lv 2/.test(q('#xpchip').textContent), 'The scoreboard shows the XP just earned and the level', (q('#xpchip') || {}).textContent);
+    var fillEl = q('#xpfill');
+    check(!!fillEl && fillEl.style.width === fillEl.dataset.to + '%', 'The XP bar slides to its new length');
+    check(!q('#lvl'), 'No celebration pops up inside the automated test');
+    A.cur = null;
+
+    // level-up and badge celebration
+    A.progCelebrate({ lv: { from: 1, to: 3 }, ach: A.progBadges.slice(0, 2), xp: 0, why: [] });
+    check(!!q('#lvl') && /Level/.test(q('#lvl').textContent) && /Memes/.test(q('#lvl').textContent) && /Unlocked/.test(q('#lvl').textContent), 'The level-up sheet lists what was unlocked');
+    check(A.$$('#lvl .nb').length === 2, 'The level-up sheet shows the new badges');
+    click('#lvlok'); await sleep(20);
+    check(!q('#lvl'), 'The celebration closes');
+    A.progCelebrate({ lv: null, ach: [A.progBadges[3]], xp: 0, why: [] });
+    check(!!q('#lvl') && /Night Owl/.test(q('#lvl').textContent), 'A badge on its own gets its own sheet');
+    click('#lvlok');
+
+    // home pill and the crew screen
+    A.S.ready = true; A.showHome(); await sleep(40);
+    check(!!q('#lvlpill') && /Lv \d/.test(q('#lvlpill').textContent), 'Home shows the crew level once there is XP');
+    click('#lvlpill'); await sleep(40);
+    check(!!q('.lvlcard') && A.$$('.bdg').length === A.progBadges.length && A.$$('.bdg.on').length >= 1 && /Badges · \d+ of \d+/.test(txt()), 'The crew screen shows the level card and every badge');
+    check(!/undefined|NaN|\[object/.test(screenText()), 'The crew screen has no broken text');
+    A.crewReset(); check(A.progGet().xp === 0 && !Object.keys(A.progGet().ach).length, 'Resetting the stats also resets XP and badges');
+
+    // party breaks
+    setCrowd('friends', 'young', 2); A.night = null;
+    var brkBad = 0, brkSeen = {};
+    for (var bi = 0; bi < 70; bi++) {
+      A.partyBreak(); var bt = (q('#brk .brktxt') || {}).textContent || '';
+      if (!bt || /[{}]|undefined|\[object|NaN/.test(bt)) brkBad++;
+      brkSeen[bt] = 1; click('#brkskip');
+    }
+    check(brkBad === 0, 'Party breaks never show a placeholder or broken text', brkBad + ' bad');
+    check(Object.keys(brkSeen).length >= 25 && !q('#brk'), 'Party breaks vary, and skipping closes the sheet', Object.keys(brkSeen).length + ' different');
+    var xpB = A.progGet().xp; A.partyBreak(); click('#brkok'); await sleep(20);
+    check(A.progGet().c.brk === 1 && A.progGet().xp === xpB + 5 && !q('#brk'), 'Doing a party break gives 5 XP');
+    A.S.lang = 'hi'; A.partyBreak(); await sleep(30);
+    check(/Kar liya/.test(q('#brk').textContent) && !/[{}]/.test(q('#brk .brktxt').textContent), 'Party breaks speak Hinglish when it is on');
+    click('#brkskip'); A.S.lang = 'en';
+    // ...and they pop up by themselves after a round, from level 2 up
+    setCrowd('friends', 'young', 5); A.cur = A.games.filter(function (x) { return x.id === 'likely'; })[0]; A.fxForce = true; W.Math.random = function () { return 0; };
+    A.progReset(); A.results({ title: 'Round', scores: [3, 2, 1, 0, 0], again: function () {}, quiet: true }); A.results({ title: 'R2', scores: [3, 2, 1, 0, 0], again: function () {} }); await sleep(80);
+    check(!q('#brk'), 'No party break while the crew is still level 1');
+    A.progAdd(60, 'test'); A.progTake();
+    A.results({ title: 'R3', scores: [3, 2, 1, 0, 0], again: function () {} }); await sleep(80);
+    check(!!q('#brk'), 'A party break can pop up after a round once the crew is level 2');
+    click('#brkskip');
+    A.S.surprise = false; A.results({ title: 'R4', scores: [3, 2, 1, 0, 0], again: function () {} }); A.results({ title: 'R5', scores: [3, 2, 1, 0, 0], again: function () {} }); await sleep(80);
+    check(!q('#brk'), 'With surprises off nothing pops up');
+    A.S.surprise = true; A.fxForce = false; W.Math.random = realRandom; A.cur = null; A.progTake();
+    A.$$('#lvl, #brk').forEach(function (s) { s.parentNode.removeChild(s); });          // a level-up sheet from those rounds may still be open
+
+    // Game Night twists
+    A.progReset(); setCrowd('friends', 'young', 5);
+    var tg = A.games.filter(function (x) { return x.id === 'likely' || x.id === 'wyr' || x.id === 'never'; });
+    A.nightStart([tg[0], tg[1], tg[2]]); await sleep(40);
+    var N = A.night; N.idx = 1; N.pts = [4, 2, 0, 5, 1];
+    check(A.twistChoices(N).sort().join() === 'double,underdog', 'A level 1 crew only meets the first two twists', A.twistChoices(N).join());
+    N.pts = [0, 0, 0, 0, 0];
+    check(A.twistChoices(N).join() === 'double', 'No underdog twist when everyone is level on points');
+    A.progAdd(450, 'test'); A.progTake(); N.pts = [4, 2, 0, 5, 1];
+    check(A.twistChoices(N).sort().join() === 'crowd,double,jackpot,steal,underdog', 'A level 6 crew meets all five twists', A.twistChoices(N).join());
+
+    N.twistUsed = []; A.showTwist(N, 'double'); await sleep(20);
+    check(!!q('#twist') && /Double/.test(q('#twist').textContent) && A.twistMult() === 2, 'Double Points: the sheet explains it and the multiplier turns on');
+    click('#twok'); await sleep(60);
+    check(!q('#twist') && !!q('.twistbar') && /Double/.test(q('.twistbar').textContent), 'Double Points: the night hub shows the active twist');
+    var rowsT = A.S.players.map(function (p, i) { return { p: p, s: [3, 2, 1, 0, 0][i] }; });
+    N.pts = [0, 0, 0, 0, 0]; N.awarded = -1; A.nightAward(rowsT);
+    check(N.pts.join() === '6,4,2,0,0', 'Double Points: the next game awards twice the points', N.pts.join());
+    N.idx = 2; N.twistIdx = 2;
+    check(A.twistMult() === 1, 'Double Points ends after that game');
+    N.idx = 1;
+
+    N.pts = [4, 2, 0, 5, 1]; N.twistUsed = [];
+    A.showTwist(N, 'underdog'); await sleep(20);
+    check(N.pts.join() === '4,2,3,5,1' && /Underdog/.test(q('#twist').textContent) && q('#twist').textContent.indexOf(A.S.players[2].name) >= 0, 'Underdog: last place gets +3 and the sheet names them', N.pts.join());
+    click('#twok'); await sleep(40);
+
+    N.pts = [4, 2, 0, 5, 1];
+    A.showTwist(N, 'steal'); await sleep(20);
+    check(N.pts.join() === '4,2,2,3,1' && /Heist/.test(q('#twist').textContent), 'The Heist: the leader loses 2 and last place gains 2', N.pts.join());
+    click('#twok'); await sleep(40);
+
+    N.pts = [4, 2, 0, 5, 1];
+    A.showTwist(N, 'crowd'); await sleep(20);
+    check(!!q('#twok') && q('#twok').disabled && A.$$('#twist .pchip').length === 5, 'Crowd’s Choice: pick someone first, the button waits');
+    click(A.$$('#twist .pchip')[1]); await sleep(10);
+    check(!q('#twok').disabled && A.$$('#twist .pchip.sel').length === 1, 'Crowd’s Choice: tapping a friend enables the button');
+    click('#twok'); await sleep(50);
+    check(N.pts.join() === '4,4,0,5,1' && !q('#twist'), 'Crowd’s Choice: the pick gets +2', N.pts.join());
+
+    N.pts = [4, 2, 0, 5, 1];
+    A.showTwist(N, 'jackpot'); await sleep(20);
+    click('#twok'); await sleep(700);
+    var tot = N.pts.reduce(function (a, b) { return a + b; }, 0);
+    check(tot === 16 && /\+4/.test(q('#twok').textContent) && !q('#twok').disabled, 'Jackpot: one lucky player wins +4', 'total ' + tot + ' / ' + q('#twok').textContent);
+    click('#twok'); await sleep(50);
+    check(!q('#twist') && A.progGet().c.twist >= 5, 'Jackpot closes and every twist counts toward the Plot Twist badge');
+    check(!!A.progGet().ach.twist, 'The first twist earns the Plot Twist badge');
+
+    // twists appear by themselves on the hub, but only when they should
+    N.pts = [4, 2, 0, 5, 1]; N.twists = 0; N.twistIdx = undefined; N.twistUsed = []; N.twist = null; N.idx = 1;
+    W.Math.random = function () { return 0; };
+    A.fxForce = false; A.nightHub(); await sleep(60);
+    check(!q('#twist'), 'No twist inside the automated test unless asked for');
+    A.fxForce = true; N.twistIdx = undefined; A.S.surprise = false; A.nightHub(); await sleep(60);
+    check(!q('#twist'), 'No twist when surprises are switched off');
+    A.S.surprise = true; N.twistIdx = undefined; N.idx = 0; A.nightHub(); await sleep(60);
+    check(!q('#twist'), 'No twist before the first game');
+    N.idx = 1; N.twistIdx = undefined; N.twists = 2; A.nightHub(); await sleep(60);
+    check(!q('#twist'), 'At most two twists in one night');
+    N.twists = 0; N.twistIdx = undefined; A.nightHub(); await sleep(80);
+    check(!!q('#twist'), 'A twist pops up on the hub from the second game on');
+    var tw1 = N.twists; click('#twok'); await sleep(20); closeAnyTwist();
+    function closeAnyTwist() { var t = q('#twist'); if (t && t.parentNode) t.parentNode.removeChild(t); }
+    A.nightHub(); await sleep(60);
+    check(N.twistIdx === 1 && N.twists === tw1, 'A twist is not repeated when the hub is redrawn');
+    W.Math.random = realRandom; A.fxForce = false; closeAnyTwist(); A.night = null; A.nightClear(); A.cur = null;
+    check(errors.length === 0, 'No script errors in QR, levels and surprises', errors.join(' | '));
+    A.progReset(); A.S.ready = true; fast(false);
 
     /* 7. pause really stops the clock */
     head('7. Pause and timers');

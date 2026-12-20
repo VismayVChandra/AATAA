@@ -25,7 +25,7 @@
   A.save = function () {
     try {
       var S = A.S;
-      localStorage.setItem('aataa.prefs', JSON.stringify({ count: S.count, pack: S.pack, age: S.age, who: S.who, occ: S.occ, lang: S.lang, vibes: S.vibes, time: S.time, sound: S.sound, voice: !!S.voice, ready: !!S.ready, players: S.players }));
+      localStorage.setItem('aataa.prefs', JSON.stringify({ count: S.count, pack: S.pack, age: S.age, who: S.who, occ: S.occ, lang: S.lang, vibes: S.vibes, time: S.time, sound: S.sound, voice: !!S.voice, ready: !!S.ready, surprise: S.surprise !== false, players: S.players }));
     } catch (e) {}
   };
   A.load = function () {
@@ -344,6 +344,7 @@
       var p = { name: name, emoji: emoji };
       A.closeDlg();
       ps.push(p);
+      if (A.progEvent) A.progEvent('join');
       A.S.count = ps.length; if (A.save) A.save();
       if (A.night && A.night.active) A.fit(A.night.pts);
       if (A.joinHook) A.joinHook();
@@ -515,7 +516,8 @@
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var cv = A.$('#fx'); if (!cv) return;
     var W = cv.width = innerWidth, H = cv.height = innerHeight, x = cv.getContext('2d');
-    var cols = ['#ff4d8d', '#ff9a3c', '#ffd23f', '#2ee6c5', '#5b8cff', '#a855f7'];
+    var cols = A.progLevel && A.progLevel() >= 4 ? ['#ffd23f', '#ffb703', '#fff3b0', '#ff9a3c', '#ffe08a', '#ff4d8d']     // golden confetti, unlocked at crew level 4
+      : ['#ff4d8d', '#ff9a3c', '#ffd23f', '#2ee6c5', '#5b8cff', '#a855f7'];
     var ps = []; count = count || 110;
     for (var i = 0; i < count; i++) {
       ps.push({ x: W / 2 + (Math.random() - .5) * 80, y: H * .42, vx: (Math.random() - .5) * 15, vy: -Math.random() * 16 - 4,
@@ -787,6 +789,8 @@
     if (inNight && A.night.awarded !== A.night.idx) A.nightAward(rows);
     // the crew's hall of fame: wins, points and the reigning champion are remembered on this phone
     if (!o.quiet && !o._rec && A.crewResult) { o._rec = true; o._champ = A.crewResult(String(o.title).replace(/<[^>]+>/g, ''), rows, o.crewKind); }
+    // XP for finishing: what was earned since the last calm moment is shown under the board (and re-shown if the screen is redrawn)
+    if (!o.quiet && !o._gain && A.progResult) o._gain = A.progResult(o, rows);
     var nextG = !inNight && A.nextUp ? A.nextUp() : null;
     var badges = [];                       // [{p, text}]
     if (o.titles && rows.length > 1 && rows[0].s > rows[rows.length - 1].s) {
@@ -814,6 +818,7 @@
       (badges.length ? '<div class="badges">' + badges.map(function (b) { return '<div class="badge">🏷️ ' + A.who(b.p) + ' <span>' + A.esc(b.text) + '</span></div>'; }).join('') + '</div>' : '') +
       (o._champ ? '<p class="champline">' + A.esc(o._champ) + '</p>' : '') +
       (o.line ? '<p class="mute">' + o.line(rows) + '</p>' : '') +
+      (o._gain && A.progChip ? A.progChip(o._gain, !o.quiet) : '') +
       '<div class="stack">' +
       (o.recap && rows[0].s > 0 ? '<button class="btn primary big" id="recap">🌙 See the night recap</button>' : '') +
       (inNight ? '<button class="btn primary big" id="home">Continue the night ▶</button>'
@@ -829,7 +834,7 @@
             A.fit(o.scores); A.results(Object.assign({}, o, { quiet: true }));
           });
         },
-        '#again': o.again,
+        '#again': function (e, el) { if (A.progEvent) A.progEvent('again'); if (o.again) o.again(e, el); },
         '#nextup': function () { if (A.intro && nextG) A.intro(nextG); },
         '#recap': function () {
           A.showRecap(o.recap({ rows: rows, badges: badges }), function () { A.results(Object.assign({}, o, { quiet: true })); });
@@ -838,6 +843,12 @@
         '#home': function () { if (o.home) o.home(); else A.showPicks(); }
       });
     if (!o.quiet) A.countUp(A.$('#app'));
+    if (!o.quiet && o._gain) {
+      if (A.progAnimate) A.progAnimate();
+      var g = o._gain;
+      if ((g.lv || (g.ach && g.ach.length)) && A.autoFX && A.autoFX()) A.timeout(function () { if (A.$('.results')) A.progCelebrate(g); }, 1700);
+      if (A.surpriseAfterResult) A.surpriseAfterResult(inNight);
+    }
     if (rows[0].s > 0 && !o.quiet) A.say(String(o.title).replace(/<[^>]+>/g, '') + '. ' + rows[0].p.name + ' wins.');
   };
 
@@ -847,12 +858,13 @@
     var pg = N.plan[N.idx]; N.played = N.played || []; if (pg && N.played.indexOf(pg.id) < 0) N.played.push(pg.id);
     if (!rows[0] || !(rows[0].s > 0)) { if (A.nightSave) A.nightSave(); return; }
     var pts = [3, 2, 1], rank = -1, last = null, msg = [];
+    var mult = A.twistMult ? A.twistMult() : 1;                  // a "Double Points" twist makes this game count twice
     rows.forEach(function (r) {
       if (r.s !== last) { rank++; last = r.s; }
       if (rank > 2 || !(r.s > 0)) return;
       var i = A.S.players.indexOf(r.p);
-      N.pts[i] += pts[rank];
-      if (rank === 0) msg.push(r.p.name + ' +' + pts[0]);
+      N.pts[i] += pts[rank] * mult;
+      if (rank === 0) msg.push(r.p.name + ' +' + pts[0] * mult);
     });
     A.toast('🌙 ' + msg.join(', '));
     if (A.nightSave) A.nightSave();

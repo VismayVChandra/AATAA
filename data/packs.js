@@ -11,5 +11,12 @@ AATAA.data.packs = {
     ['Maggi','🍜'],['Pakora','🧆'],['Idli','⚪'],['Chai','☕'],['Vada Pav','🍔'],['Kulfi','🍦'] ] },
   animals: { label: 'Animals', icon: '🦁', names: [
     ['Lion','🦁'],['Panda','🐼'],['Fox','🦊'],['Koala','🐨'],['Tiger','🐯'],['Penguin','🐧'],
-    ['Monkey','🐵'],['Owl','🦉'],['Dolphin','🐬'],['Frog','🐸'],['Unicorn','🦄'],['Dragon','🐲'] ] }
+    ['Monkey','🐵'],['Owl','🦉'],['Dolphin','🐬'],['Frog','🐸'],['Unicorn','🦄'],['Dragon','🐲'] ] },
+  // unlocked by the crew's level (lv): the lock shows in setup until then
+  memes: { label: 'Memes', icon: '😂', lv: 3, names: [
+    ['Doge','🐕'],['Cheems','🐶'],['Stonks','📈'],['NPC','🤖'],['Sigma','😎'],['Bruh','🤦'],
+    ['Drip','💧'],['Rizzler','😏'],['Yeet','🚀'],['Sus','🔴'],['Poggers','🎮'],['Vibes','✨'] ] },
+  space: { label: 'Space', icon: '🚀', lv: 6, names: [
+    ['Comet','☄️'],['Nova','🌟'],['Saturn','🪐'],['Rocket','🛸'],['Alien','👽'],['Eclipse','🌑'],
+    ['Galaxy','🌌'],['Meteor','💫'],['Astro','🧑‍🚀'],['Sun','☀️'],['Moon','🌙'],['Satellite','🛰️'] ] }
 };
