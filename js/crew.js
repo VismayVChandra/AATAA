@@ -104,6 +104,105 @@
       (c.streak > 1 ? ' · ' + c.streak + ' wins in a row' : '') + '<small>Won ' + A.esc(c.game) + '. Who’s taking the crown tonight?</small></div></div>';
   };
 
+  /* ---------------- Game Night recap card ----------------
+     d = { rows: [{p, s}] best first, games: [game], badges: [{p, text}], mins: minutes or 0, streak, title }
+     A tall image made for the group chat: champion, top of the board, games played and a "who's next?" line. */
+  var EMO = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui,sans-serif';
+  var SANS = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+  function fitText(x, text, maxW, font, minPx) {
+    var px = parseInt(font.match(/(\d+)px/)[1], 10), t = String(text);
+    do { x.font = font.replace(/\d+px/, px + 'px'); if (x.measureText(t).width <= maxW) return t; px -= 2; } while (px >= (minPx || 20));
+    while (t.length > 3 && x.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
+  function rrect(x, a, b, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(a, b, w, h, r); else x.rect(a, b, w, h); x.fill(); }
+
+  A.drawRecap = function (d) {
+    var W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H;
+    var x = c.getContext('2d'), rows = d.rows, champ = rows[0];
+    var bg = x.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#2a1763'); bg.addColorStop(0.5, '#150f33'); bg.addColorStop(1, '#3b0f3a');
+    x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    var g1 = x.createRadialGradient(540, 430, 10, 540, 430, 620);
+    g1.addColorStop(0, 'rgba(255,210,63,.32)'); g1.addColorStop(1, 'rgba(255,210,63,0)'); x.fillStyle = g1; x.fillRect(0, 0, W, H);
+    var g2 = x.createRadialGradient(980, 1250, 10, 980, 1250, 520);
+    g2.addColorStop(0, 'rgba(255,77,141,.28)'); g2.addColorStop(1, 'rgba(255,77,141,0)'); x.fillStyle = g2; x.fillRect(0, 0, W, H);
+
+    x.textAlign = 'center';
+    var lg = x.createLinearGradient(380, 0, 700, 0); lg.addColorStop(0, '#ff4d8d'); lg.addColorStop(1, '#ffd23f');
+    x.fillStyle = lg; x.font = '900 64px ' + SANS; x.fillText('A A T A A', 540, 104);
+    var when = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+    x.fillStyle = '#a9a1d4'; x.font = '700 30px ' + SANS;
+    x.fillText('🌙 GAME NIGHT · ' + when.toUpperCase(), 540, 154);
+
+    // the champion
+    x.font = '90px ' + EMO; x.fillStyle = '#fff'; x.fillText('👑', 540, 248);
+    x.font = '170px ' + EMO; x.fillText(champ.p.emoji, 540, 418);
+    var gold = x.createLinearGradient(240, 0, 840, 0); gold.addColorStop(0, '#ffd23f'); gold.addColorStop(1, '#ff9a3c');
+    x.fillStyle = gold; var nm = fitText(x, champ.p.name, 900, '900 88px ' + SANS, 48); x.fillText(nm, 540, 528);
+    x.fillStyle = '#fff'; x.font = '700 38px ' + SANS; x.fillText('Champion of the night · ' + champ.s + ' pts', 540, 584);
+    var sub = [];
+    if (d.streak > 1) sub.push('🔥 ' + d.streak + ' wins in a row');
+    var ct = A.crewTitle(champ.p.name); if (ct) sub.push(ct);
+    if (sub.length) { x.fillStyle = '#ffd23f'; x.font = '700 34px ' + SANS + ',' + EMO; x.fillText(sub.join('  ·  '), 540, 632); }
+
+    // the rest of the board (2nd to 5th)
+    var y = 676, medals = ['🥈', '🥉', '4', '5'];
+    rows.slice(1, 5).forEach(function (r, i) {
+      x.fillStyle = 'rgba(255,255,255,.09)'; rrect(x, 100, y, 880, 72, 24);
+      x.textAlign = 'left'; x.fillStyle = '#fff';
+      x.font = (i < 2 ? '40px ' : '800 34px ') + (i < 2 ? EMO : SANS); x.fillText(medals[i], 130, y + 50);
+      x.font = '40px ' + EMO; x.fillText(r.p.emoji, 206, y + 51);
+      x.fillStyle = '#fff'; var n2 = fitText(x, r.p.name, 480, '700 36px ' + SANS, 24); x.fillText(n2, 272, y + 49);
+      x.textAlign = 'right'; x.fillStyle = '#ffd23f'; x.font = '800 36px ' + SANS; x.fillText(r.s + ' pts', 950, y + 49);
+      y += 84;
+    });
+    x.textAlign = 'center';
+
+    // badges and the games played
+    var by = y + 28;
+    d.badges.slice(0, 1).forEach(function (b) {
+      x.fillStyle = '#d8d2ff'; x.font = '600 32px ' + SANS + ',' + EMO;
+      x.fillText(fitText(x, '🏷️ ' + b.p.name + ': ' + b.text, 880, '600 32px ' + SANS + ',' + EMO, 22), 540, by); by += 52;
+    });
+    x.font = '50px ' + EMO; x.fillStyle = '#fff';
+    var strip = d.games.slice(0, 8).map(function (g) { return g.emoji; }).join('  ');
+    if (strip) x.fillText(strip, 540, by + 46);
+    x.fillStyle = '#a9a1d4'; x.font = '600 30px ' + SANS;
+    var meta = d.games.length + ' game' + (d.games.length === 1 ? '' : 's') + ' · ' + rows.length + ' players' + (d.mins ? ' · ' + d.mins + ' min' : '');
+    x.fillText(meta, 540, by + 98);
+
+    // the hook
+    x.fillStyle = '#fff'; x.font = '800 38px ' + SANS + ',' + EMO; x.fillText('Who’s taking the crown next time? 👑', 540, 1254);
+    x.fillStyle = '#a9a1d4'; x.font = '600 28px ' + SANS; x.fillText(A.siteUrl().replace(/^https?:\/\//, ''), 540, 1304);
+    return c;
+  };
+
+  A.recapText = function (d) {
+    var m = ['🥇', '🥈', '🥉'];
+    return '🌙 ' + d.rows[0].p.name + ' just won our AATAA Game Night! 👑' + (d.streak > 1 ? ' (' + d.streak + ' wins in a row 🔥)' : '') + '\n' +
+      d.rows.slice(0, 3).map(function (r, i) { return m[i] + ' ' + r.p.emoji + ' ' + r.p.name + ' · ' + r.s + ' pts'; }).join('\n') +
+      '\n\nThink you can take the crown? ' + A.siteUrl();
+  };
+
+  // the recap screen: a big preview of the card with share and save buttons
+  A.showRecap = function (d, back) {
+    var c = A.drawRecap(d), url = c.toDataURL('image/png');
+    A.render(
+      '<div class="center" style="justify-content:flex-start;gap:14px"><p class="eyebrow">Your night in one picture</p>' +
+      '<img class="recapimg" alt="Game Night recap card: ' + A.esc(d.rows[0].p.name) + ' is the champion" src="' + url + '">' +
+      '<div class="stack"><button class="btn primary big" id="rshare">📤 Share to the group chat</button>' +
+      '<button class="btn ghost" id="rsave">⬇ Save the picture</button>' +
+      '<button class="btn ghost" id="rback">Back</button></div></div>',
+      {
+        '#rshare': function () { A.shareCanvas(c, A.recapText(d), 'aataa-game-night.png'); },
+        '#rsave': function () { var a = document.createElement('a'); a.href = url; a.download = 'aataa-game-night.png'; a.click(); A.toast('Saved 📸'); },
+        '#rback': back
+      },
+      { back: back, title: 'Recap', mode: 'app' }
+    );
+  };
+
   // the crew's hall of fame
   A.showCrew = function () {
     A.cur = null;

@@ -504,6 +504,8 @@ button:focus:not(:focus-visible){outline:none}
 .cstats b{color:#fff;font-variant-numeric:tabular-nums}
 @media (prefers-reduced-motion:reduce){.crownem{animation:none}}
 
+.recapimg{width:100%;max-width:340px;aspect-ratio:1080/1350;border-radius:22px;box-shadow:0 30px 60px -24px #000,0 0 0 1px rgba(255,255,255,.12);animation:cardIn .6s var(--spring) both}
+
 /* ---- first-time guidance ---- */
 #toast{width:max-content;max-width:min(92vw,360px);text-align:center;line-height:1.35;border-radius:22px}
 .how3{list-style:none;margin:2px 0 0;padding:0;display:flex;gap:8px;justify-content:center;width:100%;max-width:340px}

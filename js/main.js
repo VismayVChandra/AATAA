@@ -402,7 +402,7 @@
   };
 
   A.nightStart = function (plan) {
-    A.night = { active: true, plan: plan, idx: 0, pts: S.players.map(function () { return 0; }), pending: false, awarded: -1, autoDone: false };
+    A.night = { active: true, plan: plan, idx: 0, pts: S.players.map(function () { return 0; }), pending: false, awarded: -1, autoDone: false, played: [], t0: Date.now() };
     A.nightHub();
   };
 
@@ -413,7 +413,7 @@
     try {
       if (!N || !N.active) return localStorage.removeItem(NKEY);
       var idx = N.awarded === N.idx ? N.idx + 1 : N.idx;          // a game already scored counts as played
-      localStorage.setItem(NKEY, JSON.stringify({ t: Date.now(), plan: N.plan.map(function (g) { return g.id; }), idx: idx, pts: N.pts,
+      localStorage.setItem(NKEY, JSON.stringify({ t: Date.now(), plan: N.plan.map(function (g) { return g.id; }), idx: idx, pts: N.pts, played: N.played || [], t0: N.t0 || 0,
         names: S.players.map(function (p) { return p.name; }) }));
     } catch (e) {}
   };
@@ -431,7 +431,7 @@
     var s = A.nightSaved(); if (!s) return A.showHome();
     s.d.names.forEach(function (n, i) { S.players[i].name = n; });
     S.ready = true; A.keepAwake();
-    A.night = { active: true, plan: s.plan, idx: s.d.idx, pts: s.d.pts, pending: false, awarded: -1, autoDone: false };
+    A.night = { active: true, plan: s.plan, idx: s.d.idx, pts: s.d.pts, pending: false, awarded: -1, autoDone: false, played: s.d.played || [], t0: s.d.t0 || 0 };
     A.nightHub();
   };
 
@@ -481,6 +481,7 @@
     var N = A.night; N.pending = false; A.cur = null;
     if (N.autoDone) { N.autoDone = false; N.idx++; return A.nightHub(); }
     var g = N.plan[N.idx];
+    N.played = N.played || []; if (g && N.played.indexOf(g.id) < 0) N.played.push(g.id);
     A.render(
       '<div class="center"><div class="bigav">⭐</div><h1>Who starred in ' + A.esc(g.name) + '?</h1>' +
       '<p class="mute">Tap the MVP for +3 points on the night scoreboard.</p>' +
@@ -507,7 +508,15 @@
                ['Always Fun to Have', 'Still Here for the Snacks', 'Winning Hearts Instead', 'Rematch Pending']],
       line: function (rows) { return rows[0].s ? A.esc(rows[0].p.name) + ' takes the crown tonight. Everyone else: see you next weekend.' : 'No points tonight. A peaceful night.'; },
       again: function () { A.nightStart(A.planNight()); },
-      home: function () { A.night = null; A.showPicks(); }
+      home: function () { A.night = null; A.showPicks(); },
+      // the shareable recap card for the group chat
+      recap: function (res) {
+        var champ = res.rows[0], c = A.crewGet().champ;
+        var played = (N.played || []).map(function (id) { return A.games.filter(function (g) { return g.id === id; })[0]; }).filter(Boolean);
+        var mins = N.t0 && Date.now() - N.t0 < 12 * 36e5 ? Math.max(1, Math.round((Date.now() - N.t0) / 60000)) : 0;
+        return { rows: res.rows, badges: res.badges, games: played.length ? played : N.plan.slice(0, 1), mins: mins,
+                 streak: c && champ.s > 0 && c.name.toLowerCase() === champ.p.name.toLowerCase() ? (c.streak || 1) : 1 };
+      }
     });
   };
 

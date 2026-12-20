@@ -355,6 +355,31 @@
     check(A.champBanner() === '', 'Resetting the hall of fame clears the champion');
     check(errors.length === 0, 'No script errors in crew memory', errors.join(' | '));
 
+    /* 6g. Game Night recap card: shareable picture of the night */
+    head('6g. Night recap card');
+    errors.length = 0; setCrowd('friends', 'young', 5); A.crewReset(); A.cur = null;
+    A.nightStart(A.planNight()); await sleep(60);
+    var NN = A.night; NN.pts = [9, 6, 4, 2, 0]; NN.played = NN.plan.map(function (g) { return g.id; }).slice(0, 3); NN.t0 = Date.now() - 80 * 60000; NN.idx = NN.plan.length;
+    A.nightFinal(); await sleep(60);
+    check(!!q('#recap'), 'The night finale offers "See the night recap"');
+    click('#recap'); await sleep(120);
+    var rimg = q('.recapimg');
+    check(!!rimg && /^data:image\/png/.test(rimg.src) && rimg.src.length > 20000, 'The recap screen shows a real picture of the card', rimg ? rimg.src.slice(0, 30) : 'no image');
+    check(!!q('#rshare') && !!q('#rsave') && !!q('#rback'), 'The recap has share, save and back buttons');
+    var rd = { rows: A.S.players.map(function (p, i) { return { p: p, s: NN.pts[i] }; }), badges: [], games: NN.plan.slice(0, 3), mins: 80, streak: 2 };
+    var rc = A.drawRecap(rd);
+    check(rc.width === 1080 && rc.height === 1350, 'The recap card is a tall 1080x1350 picture for the group chat');
+    check(/won our AATAA Game Night/.test(A.recapText(rd)) && /2 wins in a row/.test(A.recapText(rd)) && A.recapText(rd).indexOf(A.S.players[0].name) >= 0, 'The share text names the champion and the streak');
+    var longName = { rows: [{ p: { name: 'Maximilian-Alexander', emoji: '😎' }, s: 12 }, { p: { name: 'B', emoji: '🙂' }, s: 3 }], badges: [], games: [], mins: 0, streak: 1 };
+    var lc = null; try { lc = A.drawRecap(longName); } catch (er) { lc = null; }
+    check(!!lc, 'The card still draws with a very long name, no games and only two players');
+    click('#rback'); await sleep(80);
+    check(/Champion of the night/.test(txt()) && !!q('#recap'), 'Back returns to the finale');
+    A.night = null; A.nightStart(A.planNight()); await sleep(40); A.night.pts = [0, 0, 0, 0, 0]; A.night.idx = A.night.plan.length; A.nightFinal(); await sleep(60);
+    check(!q('#recap'), 'A night with no points has no recap button');
+    A.night = null; A.crewReset();
+    check(errors.length === 0, 'No script errors in the recap card', errors.join(' | '));
+
     /* 6e. first-time guidance: how-it-works strip, quick start, lineup order, one-time tips */
     head('6e. Guidance for new users');
     errors.length = 0; setCrowd('friends', 'young', 5);

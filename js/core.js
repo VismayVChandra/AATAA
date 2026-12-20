@@ -698,8 +698,9 @@
       (o._champ ? '<p class="champline">' + A.esc(o._champ) + '</p>' : '') +
       (o.line ? '<p class="mute">' + o.line(rows) + '</p>' : '') +
       '<div class="stack">' +
+      (o.recap && rows[0].s > 0 ? '<button class="btn primary big" id="recap">🌙 See the night recap</button>' : '') +
       (inNight ? '<button class="btn primary big" id="home">Continue the night ▶</button>'
-               : '<button class="btn primary big" id="again">' + (o.againLabel || 'One more round 🔁') + '</button>') +
+               : '<button class="btn ' + (o.recap && rows[0].s > 0 ? 'ghost' : 'primary big') + '" id="again">' + (o.againLabel || 'One more round 🔁') + '</button>') +
       (nextG ? '<button class="btn ghost" id="nextup">➡️ Next up: ' + nextG.emoji + ' ' + A.esc(nextG.name) + '</button>' : '') +
       '<button class="btn ghost" id="share">📤 Share this result</button>' + A.addPlayerBtn() +
       (inNight ? '' : '<button class="btn ghost" id="home">' + (o.homeLabel || 'Pick another game') + '</button>') + '</div></div>',
@@ -707,6 +708,9 @@
         '#addp': function () { A.addPlayer(function () { A.fit(o.scores); A.results(Object.assign({}, o, { quiet: true })); }); },
         '#again': o.again,
         '#nextup': function () { if (A.intro && nextG) A.intro(nextG); },
+        '#recap': function () {
+          A.showRecap(o.recap({ rows: rows, badges: badges }), function () { A.results(Object.assign({}, o, { quiet: true })); });
+        },
         '#share': function () { A.shareCard(String(o.title).replace(/<[^>]+>/g, ''), o.emoji || '🏆', shareLines); },
         '#home': function () { if (o.home) o.home(); else A.showPicks(); }
       });
@@ -717,6 +721,7 @@
   // Game Night: award 3/2/1 points to the top three of a game's scoreboard
   A.nightAward = function (rows) {
     var N = A.night; N.awarded = N.idx; N.autoDone = true;
+    var pg = N.plan[N.idx]; N.played = N.played || []; if (pg && N.played.indexOf(pg.id) < 0) N.played.push(pg.id);
     if (!rows[0] || !(rows[0].s > 0)) { if (A.nightSave) A.nightSave(); return; }
     var pts = [3, 2, 1], rank = -1, last = null, msg = [];
     rows.forEach(function (r) {
@@ -787,9 +792,14 @@
     x.textAlign = 'center'; x.fillStyle = '#a9a1d4'; x.font = '600 34px system-ui, Arial, sans-serif';
     x.fillText('Silent room? AATAA shuru.', 540, 1010);
 
+    A.shareCanvas(c, text, 'aataa-result.png');
+  };
+
+  // share a finished canvas as an image (phone share sheet), or download it and open WhatsApp on desktop
+  A.shareCanvas = function (c, text, fname) {
     c.toBlob(function (blob) {
       try {
-        var file = new File([blob], 'aataa-result.png', { type: 'image/png' });
+        var file = new File([blob], fname, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           navigator.share({ files: [file], text: text }).catch(function () {});
           return;
@@ -797,7 +807,7 @@
       } catch (e) {}
       if (navigator.share) { navigator.share({ title: 'AATAA', text: text }).catch(function () {}); return; }
       // desktop fallback: download the image and open WhatsApp with the text
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'aataa-result.png'; a.click();
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
       A.toast('Image saved — attach it in your chat');
       setTimeout(function () { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); }, 600);
     }, 'image/png');
