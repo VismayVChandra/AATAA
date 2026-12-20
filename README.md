@@ -9,6 +9,10 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 
 ## Features worth knowing about
 
+- **The start flow** (home → setup → “reading the room” → lineup → how to play) is built to feel like an app: the home screen drifts away when you tap start,
+  setup steps slide in the direction you are travelling with a “Step 2 of 6” title, one tap on a single-choice answer picks it and glides to the next
+  question (Next/Continue is still there; multi-choice steps like vibe never auto-advance), buttons ripple from your fingertip, and the loading beat
+  cycles through three status lines with everyone’s faces. How to play shows who is playing and whether the game fits the crowd size.
 - **Game Night:** from the lineup, “Run the whole night” plans a ladder of games that fits your time and keeps one scoreboard
   (3/2/1 points per game, or tap an MVP) with a champion card at the end.
 - **Make it personal:** one inside joke per friend (“is most likely to…”) that appears in Most Likely To and Truth or Dare.

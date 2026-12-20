@@ -736,6 +736,17 @@
   };
 
   /* ---------- brand: start jingle ---------- */
+  // a soft ripple from the exact spot a button is touched
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.btn') : null;
+    if (!b || b.disabled || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+    var s = document.createElement('span'); s.className = 'ripple';
+    s.style.cssText = 'width:' + d + 'px;height:' + d + 'px;left:' + (e.clientX - r.left - d / 2) + 'px;top:' + (e.clientY - r.top - d / 2) + 'px';
+    b.appendChild(s);
+    setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 650);
+  }, { passive: true });
+
   A.jingle = function () {
     A.unlockAudio();
     [[523, 0], [659, 110], [784, 220], [1047, 330]].forEach(function (n) {

@@ -59,17 +59,17 @@
       '<h1 class="logo xl" aria-label="AATAA"><span>A</span><span>A</span><span class="tbl">T</span><span>A</span><span>A</span></h1>' +
       '<p class="tagline">Silent room? <b>AATAA shuru.</b></p>' +
       '<p class="sub">Tell us who’s in the room. We’ll pick the games and run them right from your phone.</p>' +
-      '<div class="pillrow"><span class="pill">' + A.games.length + ' games</span><span class="pill">No sign-up</span><span class="pill">Works offline</span>' +
-      (A.streak() >= 2 ? '<span class="pill hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</div>' +
       (S.ready ? A.champBanner() : '') +
-      (S.ready ? '' : '<ol class="how3"><li><b>1</b>Tell us who’s there</li><li><b>2</b>Get your lineup</li><li><b>3</b>Pass the phone</li></ol>') +
-      '<button class="btn primary big glow" id="start" style="max-width:340px">AATAA shuru! →</button>' +
+      '<button class="btn primary big glow" id="start" style="max-width:340px"><span>AATAA shuru!</span><i class="arr" aria-hidden="true">→</i></button>' +
       (saved ? '<button class="btn ghost" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
       (S.ready ? '<button class="btn ghost" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
+      (S.ready ? '' : '<ol class="how3"><li><b>1</b>Tell us who’s there</li><li><b>2</b>Get your lineup</li><li><b>3</b>Pass the phone</li></ol>') +
+      '<p class="trust"><span>' + A.games.length + ' games</span><i></i><span>No sign-up</span><i></i><span>Works offline</span>' +
+      (A.streak() >= 2 ? '<i></i><span class="hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</p>' +
       '<button class="link" id="install" hidden>⬇ Install the app</button>' +
       '<div class="ticker"><div class="track">' + names + names + '</div></div></div>',
       {
-        '#start': function () { A.jingle(); wizard(0); },
+        '#start': function () { A.jingle(); A.leaveTo(function () { wizard(0, 'fwd'); }); },
         '#resume': function () { A.nightResume(); },
         '#again': function () { A.syncPlayers(); finish(); },
         '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; A.$('#install').hidden = true; } }
@@ -80,9 +80,16 @@
   };
 
   /* ---------------- wizard ---------------- */
+  // let the current screen drift away for a beat before the next one arrives (instant when motion is reduced)
+  A.leaveTo = function (fn) {
+    var s = A.$('#app .screen');
+    if (!s || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return fn();
+    s.classList.add('leaving');
+    A.timeout(fn, 190);
+  };
   function prog(step) {
     var s = '', n = steps().length;
-    for (var i = 0; i < n; i++) s += '<div class="seg' + (i <= step ? ' on' : '') + '"></div>';
+    for (var i = 0; i < n; i++) s += '<div class="seg' + (i <= step ? ' on' : '') + (i === step ? ' now' : '') + '"></div>';
     return '<div class="prog">' + s + '</div>';
   }
   function tile(g, v, e, title, sub, on, one) {
@@ -91,25 +98,37 @@
            : '<span class="e">' + e + '</span><b>' + title + '</b><small>' + sub + '</small>') + '</button>';
   }
 
-  A.showSetup = function () { wizard(0); };
+  A.showSetup = function () { wizard(0, 'fwd'); };
 
-  function wizard(step) {
+  // one tap picks the answer and glides to the next question; the Next button is still there for anyone who wants it
+  var advancing = false;
+  function pickAndGo(el, go) {
+    A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
+    A.beep(620, 45, 'triangle', 0.12); A.buzz(10);
+    if (advancing) return;
+    advancing = true;
+    A.timeout(function () { advancing = false; go(); }, 330);
+    A.cleanups.push(function () { advancing = false; });
+  }
+
+  function wizard(step, dir) {
     A.cur = null; A.syncPlayers();
     var flow = steps(), key = flow[step], last = step >= flow.length - 1;
-    var body = '', next = last ? 'Find our games ✨' : 'Next →';
+    var body = '', next = last ? 'Find our games ✨' : 'Continue';
     var h = {};
+    dir = dir || 'fwd';
 
     if (key === 'count') {
       body = '<div class="stagger"><h1 class="q">How many in <em>the squad?</em></h1>' +
         '<p class="mute">Everyone gets a nickname, so it’s easy to remember who’s who.</p>' +
-        '<div class="count"><button class="rbtn" id="minus" aria-label="fewer">−</button><div class="bignum" id="cnt">' + S.count + '</div><button class="rbtn" id="plus" aria-label="more">+</button></div>' +
+        '<div class="count"><button class="rbtn" id="minus" aria-label="fewer">−</button><div class="numwrap"><div class="bignum" id="cnt">' + S.count + '</div><span class="numlab">people</span></div><button class="rbtn" id="plus" aria-label="more">+</button></div>' +
         '<div class="bubbles" id="plist"></div>' +
-        '<p class="mute small" style="text-align:center">Tap a bubble to rename it, or <button class="link" id="names">✏️ use real names &amp; pick faces</button> (people love seeing their own!)</p>' +
-        '<div class="packs langrow"><span class="mute small">🌐 Prompts in</span>' + A.chip('lang', 'en', 'English', A.lang() === 'en') + A.chip('lang', 'hi', 'Hinglish', A.lang() === 'hi') + '</div>' +
-        '<div class="packs">' + Object.keys(A.data.packs).map(function (k) {
+        '<div class="tweaks"><div class="trow"><span>Nicknames</span><div class="packs">' + Object.keys(A.data.packs).map(function (k) {
           var p = A.data.packs[k]; return A.chip('pack', k, p.icon + ' ' + p.label, S.pack === k);
-        }).join('') + '<button class="chip" id="shuf">🔀 Shuffle</button></div>' +
-        '<p class="mute small" style="text-align:center">In a hurry? <button class="link" id="quick">⚡ Skip the questions and show me games</button></p></div>';
+        }).join('') + '<button class="chip" id="shuf">🔀 Shuffle</button></div></div>' +
+        '<div class="trow"><span>Prompts in</span><div class="segctl">' + A.chip('lang', 'en', 'English', A.lang() === 'en') + A.chip('lang', 'hi', 'Hinglish', A.lang() === 'hi') + '</div></div>' +
+        '<button class="btn ghost slim" id="names">✏️ Use real names &amp; pick faces</button></div>' +
+        '<p class="mute small" style="text-align:center">Tap a face to rename it. In a hurry? <button class="link" id="quick">⚡ Skip the questions</button></p></div>';
       h['#quick'] = function () { S.ready = true; A.save(); finish(); };
       h['#minus'] = function () { step0(-1); };
       h['#plus'] = function () { step0(1); };
@@ -126,8 +145,8 @@
         '<div class="tiles one">' + WHO.map(function (w) { return tile('who', w[0], w[1], w[2], w[3], S.who === w[0], true); }).join('') + '</div></div>';
       h['.tile'] = function (e, el) {
         S.who = el.dataset.v; A.save();
-        A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
         if (A.$$('.prog .seg').length !== steps().length) A.$('.prog').outerHTML = prog(step);   // kids skip the age step, so the bar changes length
+        pickAndGo(el, function () { wizard(step + 1, 'fwd'); });
       };
     } else if (key === 'occ') {
       var occs = occFor(S.who);
@@ -136,14 +155,14 @@
         '<div class="tiles one">' + occs.map(function (o) { return tile('occ', o.id, o.emoji, o.label, o.sub, S.occ === o.id, true); }).join('') + '</div></div>';
       h['.tile'] = function (e, el) {
         S.occ = el.dataset.v; A.save();
-        A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
+        pickAndGo(el, function () { wizard(step + 1, 'fwd'); });
       };
     } else if (key === 'age') {
       body = '<div class="stagger"><h1 class="q">How <em>old</em> is the crowd?</h1><p class="mute">We’ll tune the prompts to your age group.</p>' +
         '<div class="tiles">' + AGES.map(function (a) { return tile('age', a[0], a[1], a[2], a[3], S.age === a[0]); }).join('') + '</div></div>';
       h['.tile'] = function (e, el) {
         S.age = el.dataset.v; A.save();
-        A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
+        pickAndGo(el, function () { wizard(step + 1, 'fwd'); });
       };
     } else if (key === 'vibe') {
       var canDeep = S.who === 'friends' || S.who === 'family';
@@ -160,13 +179,13 @@
         '<div class="tiles one">' + TIMES.map(function (t) { return tile('time', t[0], t[1], t[2], t[3], S.time === t[0], true); }).join('') + '</div></div>';
       h['.tile'] = function (e, el) {
         S.time = +el.dataset.v; A.save();
-        A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
+        pickAndGo(el, finish);
       };
     }
-    h['#next'] = function () { if (step < steps().length - 1) wizard(step + 1); else finish(); };
+    h['#next'] = function () { if (step < steps().length - 1) wizard(step + 1, 'fwd'); else finish(); };
 
     A.render(prog(step) + body + '<div class="cta"><button class="btn primary big" id="next">' + next + '</button></div>', h,
-      { back: function () { if (step) wizard(step - 1); else A.showHome(); }, mode: 'app', title: 'Your crowd' });
+      { back: function () { if (step) wizard(step - 1, 'back'); else A.showHome(); }, mode: 'app', title: 'Step ' + (step + 1) + ' of ' + flow.length, cls: 'slide-' + dir });
     if (key === 'count') draw();
 
     function step0(d) {
@@ -195,10 +214,24 @@
     S.ready = true; A.save();
     var vibes = S.vibes.length ? S.vibes.map(A.vibeLabel).join(' + ') : 'surprise me';
     var t = S.time >= 30 ? '30+ min' : S.time + ' min';
-    A.render('<div class="center"><div class="loader"><span>🎲</span><span>🕵️</span><span>💣</span><span>🎭</span></div>' +
-      '<h2>Reading the room…</h2><p class="mute">' + S.players.length + ' people · ' + A.esc(vibes) + ' · ' + t + '</p></div>',
+    var faces = S.players.slice(0, 5).map(function (p, i) { return '<i style="animation-delay:' + (i * 90) + 'ms">' + p.emoji + '</i>'; }).join('');
+    var lines = ['Counting heads…', 'Reading the vibe…', 'Dealing your games…'];
+    A.render('<div class="center reading"><div class="orbit"><div class="ring"></div><div class="core"><span>🎲</span></div></div>' +
+      '<h2 id="rline">' + lines[0] + '</h2>' +
+      '<div class="faces">' + faces + '</div>' +
+      '<p class="mute small">' + S.players.length + ' people · ' + A.esc(vibes) + ' · ' + t + '</p>' +
+      '<div class="meter"><b></b></div></div>',
       {}, { back: null, mode: 'home', title: 'AATAA' });
-    A.timeout(function () { A.newPicks(); }, 1400);
+    var faceset = ['🎲', '🕵️', '💣', '🎭'], k = 0;
+    [1, 2].forEach(function (i) {
+      A.timeout(function () {
+        var l = A.$('#rline'), c = A.$('.core span');
+        if (l) { l.textContent = lines[i]; l.classList.remove('swap'); void l.offsetWidth; l.classList.add('swap'); }
+        if (c) c.textContent = faceset[i];
+        A.beep(520 + i * 160, 50, 'triangle', 0.1);
+      }, i * 520);
+    });
+    A.timeout(function () { A.newPicks(); }, 1600);
   }
 
   /* ---------------- lineup ---------------- */
@@ -288,7 +321,7 @@
         '#edit': function () { wizard(0); },
         '#invite': function () { A.invite(); }
       },
-      { back: function () { wizard(steps().length - 1); }, title: 'Tonight', mode: 'app' }
+      { back: function () { wizard(steps().length - 1, 'back'); }, title: 'Tonight', mode: 'app' }
     );
     A.tip('lineup', 'Tap “Let’s play” on #1 to begin. You can change the crowd or swap games any time.');
   };
@@ -296,15 +329,19 @@
   /* ---------------- how to play ---------------- */
   A.intro = function (g) {
     A.cur = null;
+    var n = S.players.length, fitsN = n >= g.min && n <= g.max;
+    var faces = S.players.slice(0, 8).map(function (p) { return '<i title="' + A.esc(p.name) + '">' + p.emoji + '</i>'; }).join('') + (n > 8 ? '<em>+' + (n - 8) + '</em>' : '');
     A.render(
-      '<div class="introhero stagger"><div class="bigav gem2">' + g.emoji + '</div><h1>' + A.esc(g.name) + '</h1>' +
+      '<div class="introhero stagger"><div class="bigav gem2"><span class="halo"></span>' + g.emoji + '</div><h1>' + A.esc(g.name) + '</h1>' +
       '<p class="mute">' + A.esc(g.tagline) + '</p>' +
-      '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span></div></div>' +
+      '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span>' +
+      (fitsN ? '<span class="okfit">✓ Fits your ' + n + '</span>' : '') + '</div></div>' +
       '<div class="card howto"><h3>How to play</h3><ol class="steps">' + g.rules.map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
+      '<div class="whoplay"><div class="faces2">' + faces + '</div><span>' + n + ' playing tonight</span></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
       { '#start': function () { A.cur = g; A.joinHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); A.crewPlay(); A.sessionPlayed.push(g.id); g.start();
           A.tip('pause', 'Tap ⏸ at the top any time to pause the timers or re-read the rules.', 1800); } },
-      { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: g.name, accentId: g.id, mode: 'app' }
+      { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: 'How to play', accentId: g.id, mode: 'app' }
     );
   };
 

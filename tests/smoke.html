@@ -156,7 +156,7 @@
     async function walk(who, tileText) {
       A.night = null; A.cur = null; A.picks = null; A.S.who = 'friends'; A.S.age = 'young'; A.S.vibes = []; A.S.time = 30; A.S.count = 5;
       A.S.players = []; A.makePlayers(); A.showHome(); await sleep(30);
-      click('#start'); await sleep(40);
+      click('#start'); await sleep(300);
       check(!!q('#names'), who + ': setup offers the "real names" link');
       click('#next'); await sleep(40);
       var tiles = [].slice.call(W.document.querySelectorAll('.tile'));
@@ -398,6 +398,66 @@
     A.tip('smoke-test', 'never shown in the test frame', 10); await sleep(60);
     check(W.localStorage.getItem('aataa.tips') === tipsBefore, 'One-time tips stay quiet inside the automated test frame');
     check(errors.length === 0, 'No script errors in the guidance screens', errors.join(' | '));
+
+    /* 6h. premium start flow: home, sliding setup, tap-to-advance, reading the room, how-to-play */
+    head('6h. Start flow polish');
+    errors.length = 0; setCrowd('friends', 'young', 5); A.night = null; A.cur = null; A.picks = null;
+    A.S.ready = false; A.showHome(); await sleep(40);
+    check(!!q('#start') && !!q('.trust') && !q('.pillrow'), 'Home has one clear start button and a quiet trust line');
+    check(/15 games|\d+ games/.test(q('.trust').textContent) && /No sign-up/.test(q('.trust').textContent), 'The trust line says how many games and that there is no sign-up');
+    click('#start'); await sleep(20);
+    var leaving = !!q('.screen.leaving') || !!q('#names');
+    check(leaving, 'Tapping start lets the home screen drift away first');
+    await sleep(350);
+    check(!!q('#names') && /Step 1 of 6/.test(q('#title').textContent), 'Setup opens on "Step 1 of 6"');
+    check(!!q('.screen.slide-fwd'), 'Setup slides in from the right going forward');
+    check(A.$$('.seg.now').length === 1 && A.$$('.seg.on').length === 1, 'Only the current progress segment animates');
+    check(!!q('.segctl') && A.$$('.segctl .chip').length === 2 && /Hinglish/.test(q('.segctl').textContent), 'Language is a compact switch');
+    check(A.$$('.tweaks .chip[data-g="pack"]').length >= 3, 'Nickname themes sit in one scrolling row');
+    click('#next'); await sleep(40);
+    check(/Step 2 of 6/.test(q('#title').textContent) && /know each other/i.test(q('h1').textContent), 'Continue moves to step 2');
+    // one tap picks the answer and moves on by itself
+    var whoTiles = [].slice.call(W.document.querySelectorAll('.tile'));
+    whoTiles.filter(function (x) { return /Family/.test(x.innerText); })[0].click();
+    check(q('.tile.on') && /Family/.test(q('.tile.on').innerText), 'A tapped answer lights up straight away');
+    await sleep(520);
+    check(/occasion/i.test(q('h1').textContent) && /Step 3 of 6/.test(q('#title').textContent) && A.S.who === 'family', 'Tapping an answer glides to the next question', A.S.who);
+    // two quick taps must only advance once, and the last tap wins
+    click('#back'); await sleep(40);
+    check(!!q('.screen.slide-back') && /Step 2 of 6/.test(q('#title').textContent), 'Back slides in from the left');
+    whoTiles = [].slice.call(W.document.querySelectorAll('.tile'));
+    whoTiles.filter(function (x) { return /Colleagues/.test(x.innerText); })[0].click();
+    whoTiles.filter(function (x) { return /Close friends/.test(x.innerText); })[0].click();
+    await sleep(520);
+    check(/Step 3 of 6/.test(q('#title').textContent) && A.S.who === 'friends', 'Two quick taps advance only once', q('#title').textContent + ' / ' + A.S.who);
+    // kids skip the age step, so the bar is one shorter
+    click('#back'); await sleep(40);
+    [].slice.call(W.document.querySelectorAll('.tile')).filter(function (x) { return /Kids/.test(x.innerText); })[0].click(); await sleep(520);
+    check(A.$$('.prog .seg').length === 5 && /Step 3 of 5/.test(q('#title').textContent), 'Kids get a five-step bar', q('#title').textContent);
+    click('#back'); await sleep(40);
+    [].slice.call(W.document.querySelectorAll('.tile')).filter(function (x) { return /Close friends/.test(x.innerText); })[0].click(); await sleep(520);
+    // the vibe step is multi-select: tapping must not move on
+    click('#next'); await sleep(40); click('#next'); await sleep(40);      // occasion -> age -> vibe
+    check(/vibe/i.test(q('h1').textContent), 'The vibe step is reached', q('h1').textContent);
+    click('.tile'); await sleep(520);
+    check(/vibe/i.test(q('h1').textContent), 'Multi-select steps stay put when you tap');
+    click('#next'); await sleep(40);
+    check(/How long/i.test(q('h1').textContent) && /Find our games/.test(q('#next').textContent), 'The last step offers "Find our games"');
+    [].slice.call(W.document.querySelectorAll('.tile')).filter(function (x) { return /Quick/.test(x.innerText); })[0].click();
+    await sleep(520);
+    check(!!q('.reading') && !!q('#rline') && !!q('.meter'), 'Tapping the time goes straight to "reading the room"');
+    var line1 = q('#rline').textContent; await sleep(700);
+    check(!q('#rline') || q('#rline').textContent !== line1 || !!q('.lineup'), 'The reading screen cycles through its status lines');
+    for (var rw = 0; rw < 40 && !q('.lineup'); rw++) await sleep(100);
+    check(!!q('.lineup') && A.S.time === 10, 'The lineup follows with the chosen time', 'time=' + A.S.time);
+    // how-to-play gets the faces of the people playing
+    var gI = A.games.filter(function (x) { return x.id === 'likely'; })[0];
+    A.intro(gI); await sleep(40);
+    check(A.$$('.faces2 i').length === 5 && /5 playing tonight/.test(txt()), 'How-to-play shows who is playing');
+    check(!!q('.okfit') && /Fits your 5/.test(q('.okfit').textContent), 'How-to-play confirms the game fits the crowd size');
+    check(A.$$('.howto .steps li').length === 3 && !!q('#start'), 'How-to-play still lists 3 rules and a start button');
+    A.S.ready = true; A.cur = null;
+    check(errors.length === 0, 'No script errors in the start flow', errors.join(' | '));
 
     /* 6c. Who Am I?: picture + name on screen, correct/pass counted, everyone gets a turn, scores shown */
     head('6c. Who Am I?');
