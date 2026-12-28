@@ -175,21 +175,17 @@
     } else if (key === 'age') {
       body = '<div class="stagger"><h1 class="q">How <em>old</em> is the crowd?</h1><p class="mute">We’ll tune the prompts to your age group.</p>' +
         '<div class="tiles">' + AGES.map(function (a) { return tile('age', a[0], a[1], a[2], a[3], S.age === a[0]); }).join('') + '</div>';
-      if (S.who === 'friends' && (S.age === 'young' || S.age === 'adult')) {
+      if (S.who === 'friends') {
         body += '<div class="trow"><span>🌶️ Spicy mode</span><div class="segctl">' + A.chip('spicy', 'on', 'On', A.spicyOn()) + A.chip('spicy', 'off', 'Off', !A.spicyOn()) + '</div></div>';
       }
       body += '</div>';
       h['.tile'] = function (e, el) {
-        var wasEligible = A.spicyEligible();
-        S.age = el.dataset.v; A.save();
-        if (!A.spicyEligible() && S.spicy) { S.spicy = false; A.toast('🌶️ Spicy mode off'); }
+        var newAge = el.dataset.v;
+        var newEligible = S.who === 'friends' && (newAge === 'young' || newAge === 'adult');
+        S.age = newAge; A.save();
+        if (!newEligible && S.spicy) { S.spicy = false; A.toast('🌶️ Spicy mode off'); }
         if (A.$$('.prog .seg').length !== steps().length) A.$('.prog').outerHTML = prog(step);
-        if (A.spicyEligible() && !wasEligible) {
-          // Just became eligible: re-render so the spicy toggle chip appears
-          wizard(step, 'fwd');
-          return;
-        }
-        if (A.spicyEligible()) {
+        if (newEligible) {
           A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
           A.beep(620, 45, 'triangle', 0.12); A.buzz(10);
           // Stay on this step: user can toggle spicy, then tap Next
