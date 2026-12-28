@@ -180,10 +180,22 @@
       }
       body += '</div>';
       h['.tile'] = function (e, el) {
+        var wasEligible = A.spicyEligible();
         S.age = el.dataset.v; A.save();
         if (!A.spicyEligible() && S.spicy) { S.spicy = false; A.toast('🌶️ Spicy mode off'); }
         if (A.$$('.prog .seg').length !== steps().length) A.$('.prog').outerHTML = prog(step);
-        pickAndGo(el, function () { wizard(step + 1, 'fwd'); });
+        if (A.spicyEligible() && !wasEligible) {
+          // Just became eligible: re-render so the spicy toggle chip appears
+          wizard(step, 'fwd');
+          return;
+        }
+        if (A.spicyEligible()) {
+          A.$$('.tile').forEach(function (t) { t.classList.toggle('on', t === el); });
+          A.beep(620, 45, 'triangle', 0.12); A.buzz(10);
+          // Stay on this step: user can toggle spicy, then tap Next
+        } else {
+          pickAndGo(el, function () { wizard(step + 1, 'fwd'); });
+        }
       };
       h['.chip[data-g="spicy"]'] = function (e, el) {
         A.toggleSpicy(function (on) {

@@ -1,5 +1,5 @@
 /* Offline support: cache everything on first visit. Bump VERSION whenever you change any file. */
-const VERSION = 'aataa-v32';
+const VERSION = 'aataa-v33';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/core.js', 'js/crew.js', 'js/qr.js', 'js/progress.js', 'js/surprise.js', 'js/recommend.js', 'js/main.js',
