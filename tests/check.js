@@ -189,6 +189,44 @@ Object.keys(D.packs || {}).forEach(function (k) {
   coverage('never', D.never, 95); coverage('likely', D.likely, 95); coverage('rank', D.rank, 95); coverage('wyr', D.wyr, 95);
 })();
 
+/* Spicy mode: every spicy item carries s: 1, m: 1 (18+), a: ['friends'], and has a Hinglish translation */
+(function () {
+  var sp = D.spicy || {};
+  ok(sp.likely && sp.never && sp.rank && sp.wyr && sp.truths && sp.dares && sp.forfeits, 'D.spicy is missing a deck');
+  // every spicy prompt/option has a Hinglish translation in D.hi
+  ['likely', 'never', 'rank', 'truths', 'dares', 'forfeits'].forEach(function (k) {
+    (sp[k] || []).forEach(function (x) {
+      ok(Array.isArray(x) && x.length === 2, 'Spicy ' + k + ' entry must be [English, Hinglish]: ' + JSON.stringify(x));
+      ok(typeof x[0] === 'string' && x[0].trim().length > 0, 'Spicy ' + k + ' entry missing English text');
+      ok(typeof D.hi === 'object' && typeof D.hi[x[0]] === 'string' && D.hi[x[0]].trim().length > 1, 'Spicy ' + k + ' entry has no Hinglish: "' + x[0].slice(0, 60) + '"');
+    });
+  });
+  (sp.wyr || []).forEach(function (x) {
+    ok(Array.isArray(x) && x.length === 4, 'Spicy WYR entry must be [a, b, hiA, hiB]: ' + JSON.stringify(x));
+    ok(typeof x[0] === 'string' && x[0].trim().length > 0, 'Spicy WYR entry missing option A');
+    ok(typeof D.hi === 'object' && typeof D.hi[x[0]] === 'string' && D.hi[x[0]].trim().length > 1, 'Spicy WYR option A has no Hinglish: "' + x[0].slice(0, 60) + '"');
+    ok(typeof x[1] === 'string' && x[1].trim().length > 0, 'Spicy WYR entry missing option B');
+    ok(typeof D.hi === 'object' && typeof D.hi[x[1]] === 'string' && D.hi[x[1]].trim().length > 1, 'Spicy WYR option B has no Hinglish: "' + x[1].slice(0, 60) + '"');
+  });
+  // spicy items merged into the real decks carry s: 1, m: 1 (18+), a: ['friends']
+  ['likely', 'never', 'rank', 'truths', 'dares', 'forfeits'].forEach(function (k) {
+    var deck = k === 'truths' ? (D.tod && D.tod.truths) : k === 'dares' ? (D.tod && D.tod.dares) : k === 'forfeits' ? (D.bomb && D.bomb.forfeits) : D[k];
+    (deck || []).forEach(function (x) {
+      if (x && x.s === 1) {
+        ok(x.m === 1, 'Spicy ' + k + ' item is not 18+ (m: 1): "' + (x.t || x[0]).slice(0, 60) + '"');
+        ok(x.a && x.a.length === 1 && x.a[0] === 'friends', 'Spicy ' + k + ' item is not friends-only: "' + (x.t || x[0]).slice(0, 60) + '"');
+      }
+    });
+  });
+  // wyr spicy items in D.wyr are arrays: [a, b, 1, ['friends'], 0, undefined, 1]
+  (D.wyr || []).forEach(function (x) {
+    if (Array.isArray(x) && x[6] === 1) {
+      ok(x[2] === 1, 'Spicy wyr item is not 18+ (index 2 = m): ' + JSON.stringify(x).slice(0, 80));
+      ok(x[3] && x[3].length === 1 && x[3][0] === 'friends', 'Spicy wyr item is not friends-only: ' + JSON.stringify(x).slice(0, 80));
+    }
+  });
+})();
+
 /* every audience must be able to play with a full-size deck of the prompt games */
 AUD.forEach(function (aud) {
   function pool(arr, age) {

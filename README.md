@@ -26,6 +26,7 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 - **Who's in the room:** setup asks how the group knows each other (close friends, family, just met, colleagues, kids). That picks the games
   (no “Rank your friends” for strangers, no Never Have I Ever for kids) and the prompts (ice-breakers for strangers, work-safe for colleagues).
 - **Deep talk:** an optional vibe for friends and family that puts the honest, open-up prompts (still mild) ahead of the light ones.
+- **🌶️ Spicy mode (optional, close friends 18+):** cheeky, flirty prompts about crushes, dating and love-life stories — never explicit, nothing sexual, nothing that targets anyone for being single or shy. Only shows for close friends aged 18+, needs a one-time group confirmation, and is never saved (off again when the app reopens). Spicy prompts are mixed one-for-one with the regular ones, starting with a regular one to warm up. Everything can be skipped.
 - **Hinglish (optional):** English is the default. The `EN`/`HI` switch in the header (and a choice on the first setup screen) turns on Hinglish, which
   is Hindi written in English letters. It now covers every game (prompts, riddles, mystery stories, bomb categories and forfeits, rules and taglines)
   and the app's own screens: home, setup, lineup, how-to-play, scoreboards and sheets. The choice is remembered. Anything without a translation

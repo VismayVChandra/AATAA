@@ -143,7 +143,32 @@
     return out;
   };
 
-  A.ageOK = function (x) { return typeof x === 'string' ? true : ((x.m || 0) <= A.ageRank() && A.audOK(x.a) && A.occOK(x.o)); };
+  A.ageOK = function (x) { return typeof x === 'string' ? true : ((x.m || 0) <= A.ageRank() && A.audOK(x.a) && A.occOK(x.o) && (!x.s || A.spicyOn())); };
+
+  /* Spicy mode (cheeky, never explicit): only for close friends aged 18+, only after the group confirms, and never saved:
+     it is off again next time the app opens. Spicy items carry s: 1 and are hidden unless this is on (see data/spicy.js). */
+  A.spicyEligible = function () { return A.S.who === 'friends' && (A.S.age === 'young' || A.S.age === 'adult'); };
+  A.spicyOn = function () { return !!A.S.spicy && A.spicyEligible(); };
+  // mixes spicy prompts in with the regular ones, one for one, starting with a regular one to warm up
+  A.spicyMix = function (list, isSpicy) {
+    if (!A.spicyOn()) return list;
+    var sp = list.filter(isSpicy), rest = list.filter(function (x) { return !isSpicy(x); }), out = [];
+    while (sp.length || rest.length) {
+      if (rest.length) out.push(rest.shift());
+      if (sp.length) out.push(sp.shift());
+    }
+    return out;
+  };
+  // turn it on (after a clear 18+ confirmation) or off; `after` runs with the new state
+  A.toggleSpicy = function (after) {
+    if (A.S.spicy) { A.S.spicy = false; if (after) after(false); return; }
+    if (!A.spicyEligible()) { A.toast('Spicy is for close friends aged 18+'); return; }
+    A.dialog({ title: A.L('🌶️ Turn on spicy mode?', '🌶️ Spicy mode on karein?'),
+      text: A.L('For adults only: everyone playing must be 18 or older. Cheeky and flirty, never explicit. Anyone can skip any prompt.',
+        'Sirf badon ke liye: khelne wale sab 18 ya usse upar hone chahiye. Cheeky aur flirty, kabhi explicit nahi. Koi bhi prompt skip kar sakta hai.'),
+      ok: A.L('Yes, we’re all 18+', 'Haan, hum sab 18+ hain'), cancel: A.L('Not now', 'Abhi nahi'),
+      onOk: function () { A.S.spicy = true; A.toast('🌶️ Spicy mode on'); if (after) after(true); } });
+  };
 
   // "Deep talk" vibe: only for people who know each other, mixes the open-up prompts in ahead of the light ones (2 deep : 1 light)
   A.depthOn = function () { return A.S.vibes.indexOf('deep') >= 0 && (A.aud() === 'friends' || A.aud() === 'family'); };
@@ -160,10 +185,11 @@
 
   // `key` turns on no-repeat memory: prompts this phone hasn't shown yet come first
   A.deck = function (arr, key) {
-    var items = arr.filter(A.ageOK), deepSet = {}, themeSet = {};
-    items.forEach(function (x) { if (typeof x !== 'string') { if (x.d) deepSet[x.t] = 1; if (x.o) themeSet[x.t] = 1; } });
+    var items = arr.filter(A.ageOK), deepSet = {}, themeSet = {}, spicySet = {};
+    items.forEach(function (x) { if (typeof x !== 'string') { if (x.d) deepSet[x.t] = 1; if (x.o) themeSet[x.t] = 1; if (x.s) spicySet[x.t] = 1; } });
     var texts = items.map(A.txt);                                    // English first: order, depth and memory all use it
     var ordered = A.depthMix(key ? A.unseenFirst(key, texts) : A.shuffle(texts), function (t) { return !!deepSet[t]; });
+    ordered = A.spicyMix(ordered, function (t) { return !!spicySet[t]; });
     ordered = A.occMix(ordered, function (t) { return !!themeSet[t]; });
     return ordered.map(A.tr);                                         // then show it in the chosen language
   };
