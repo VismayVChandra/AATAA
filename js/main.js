@@ -133,7 +133,6 @@
         }).join('') + '<button class="chip" id="shuf">🔀 Shuffle</button></div></div>' +
         '<div class="trow"><span>Prompts in</span><div class="segctl">' + A.chip('lang', 'en', 'English', A.lang() === 'en') + A.chip('lang', 'hi', 'Hinglish', A.lang() === 'hi') + '</div></div>' +
         '<div class="trow"><span>Surprises</span><div class="segctl">' + A.chip('surp', 'on', 'On', A.surpriseOn()) + A.chip('surp', 'off', 'Off', !A.surpriseOn()) + '</div></div>' +
-        '<div class="trow"><span>🌶️ Spicy mode</span><div class="segctl">' + A.chip('spicy', 'on', 'On', A.spicyOn()) + A.chip('spicy', 'off', 'Off', !A.spicyOn()) + '</div></div>' +
         '<button class="btn ghost slim" id="names">✏️ Use real names &amp; pick faces</button></div>' +
         '<p class="mute small" style="text-align:center">Tap a face to rename it. In a hurry? <button class="link" id="quick">⚡ Skip the questions</button></p></div>';
       h['#quick'] = function () { S.ready = true; A.save(); finish(); };
@@ -146,13 +145,6 @@
         S.surprise = el.dataset.v === 'on'; A.save();
         A.$$('.chip[data-g="surp"]').forEach(function (c) { c.classList.toggle('on', c === el); });
         A.toast(S.surprise ? '🎁 Surprises on' : 'Surprises off');
-      };
-      h['.chip[data-g="spicy"]'] = function (e, el) {
-        A.toggleSpicy(function (on) {
-          A.$$('.chip[data-g="spicy"]').forEach(function (c) {
-            c.classList.toggle('on', c.dataset.v === (on ? 'on' : 'off'));
-          });
-        });
       };
       h['.chip[data-g="pack"]'] = function (e, el) {
         if (el.classList.contains('locked')) {
@@ -182,10 +174,23 @@
       };
     } else if (key === 'age') {
       body = '<div class="stagger"><h1 class="q">How <em>old</em> is the crowd?</h1><p class="mute">We’ll tune the prompts to your age group.</p>' +
-        '<div class="tiles">' + AGES.map(function (a) { return tile('age', a[0], a[1], a[2], a[3], S.age === a[0]); }).join('') + '</div></div>';
+        '<div class="tiles">' + AGES.map(function (a) { return tile('age', a[0], a[1], a[2], a[3], S.age === a[0]); }).join('') + '</div>';
+      if (S.who === 'friends' && (S.age === 'young' || S.age === 'adult')) {
+        body += '<div class="trow"><span>🌶️ Spicy mode</span><div class="segctl">' + A.chip('spicy', 'on', 'On', A.spicyOn()) + A.chip('spicy', 'off', 'Off', !A.spicyOn()) + '</div></div>';
+      }
+      body += '</div>';
       h['.tile'] = function (e, el) {
         S.age = el.dataset.v; A.save();
+        if (!A.spicyEligible() && S.spicy) { S.spicy = false; A.toast('🌶️ Spicy mode off'); }
+        if (A.$$('.prog .seg').length !== steps().length) A.$('.prog').outerHTML = prog(step);
         pickAndGo(el, function () { wizard(step + 1, 'fwd'); });
+      };
+      h['.chip[data-g="spicy"]'] = function (e, el) {
+        A.toggleSpicy(function (on) {
+          A.$$('.chip[data-g="spicy"]').forEach(function (c) {
+            c.classList.toggle('on', c.dataset.v === (on ? 'on' : 'off'));
+          });
+        });
       };
     } else if (key === 'vibe') {
       var canDeep = S.who === 'friends' || S.who === 'family';
