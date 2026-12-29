@@ -72,10 +72,8 @@
   D.hiUI = { exact: {}, rx: [] };
   var X = {
     /* ---- home ---- */
-    'Party games · one phone': 'Party games · ek phone',
     'Silent room?': 'Kamra shaant hai?',
-    'Tell us who’s in the room. We’ll pick the games and run them right from your phone.': 'Bas batao kamre mein kaun hai. Games hum chunenge aur seedha tumhare phone se chalayenge.',
-    'Tell us who’s there': 'Batao kaun hai', 'Get your lineup': 'Lineup paao', 'Pass the phone': 'Phone ghumao',
+    'Bored and don’t know what to do? We’ll pick the games and run them from one phone.': 'Bore ho gaye aur samajh nahi aa raha kya karein? Games hum chunenge aur ek hi phone se chalayenge.',
     'No sign-up': 'Koi sign-up nahi', 'Works offline': 'Offline bhi chalta hai', 'Install the app': 'App install karo',
     /* ---- setup ---- */
     'How many in': 'Squad mein', 'the squad?': 'kitne log hain?',
@@ -136,6 +134,7 @@
     'One more round 🔁': 'Ek round aur 🔁', 'Another round': 'Ek aur round', 'Another chain': 'Ek aur chain',
     'Share this result': 'Result share karo', 'Pick another game': 'Doosra game chuno', 'A friend just walked in': 'Ek dost abhi aaya',
     'Someone’s leaving': 'Koi ja raha hai', 'Continue the night ▶': 'Raat aage badhao ▶', 'See the night recap': 'Raat ka recap dekho',
+    'Turn this into a Game Night': 'Ise Game Night bana do', 'Not enough games fit for a Game Night': 'Game Night ke liye kaafi games fit nahi hote',
     'Never mind': 'Rehne do', 'Say bye': 'Bye bolo', 'Leave': 'Chhodo', 'Keep playing': 'Khelte raho',
     'Leave this game?': 'Ye game chhodna hai?', 'This game’s scores will be lost.': 'Is game ke scores chale jaayenge.',
     '⏸ Paused': '⏸ Ruka hua hai', '▶ Resume': '▶ Aage badho', 'Leave game': 'Game chhodo',
@@ -290,7 +289,11 @@
     [/^Game night · game (\d+) of (\d+)$/, 'Game night · game $1 / $2'],
     [/^Game (\d+)$/, 'Game $1'],
     [/^Start (.+)$/, '$1 shuru karo'],
-    [/^Who starred in (.+)\?$/, '$1 mein star kaun tha?']
+    [/^Who starred in (.+)\?$/, '$1 mein star kaun tha?'],
+    [/^Photo finish: (.+) share the top spot!$/, 'Photo finish: $1 dono top par!'],
+    [/^One point in it — (.+) sneaks ahead!$/, 'Bas ek point ka fark — $1 aage nikal gaya!'],
+    [/^(.+) holds off the pack by (\d+)!$/, '$1 ne $2 point ke fark se bheed ko peeche chhoda!'],
+    [/^(.+) runs away with it by (\d+)!$/, '$1 ne $2 point ke fark se bhaag ke jeet liya!']
   ];
   // invite QR, crew level and badges, surprises
   Object.assign(X, {

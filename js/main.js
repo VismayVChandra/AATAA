@@ -39,15 +39,14 @@
   var installEvt = null;
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); installEvt = e;
-    var b = A.$('#install'); if (b) b.hidden = false;
+    var hl = A.$('#homelinks'); if (hl) hl.hidden = false;
   });
 
   /* ---------------- home ---------------- */
   A.showHome = function () {
     A.cur = null;
-    // floaters live only in the top and bottom bands so they never sit on the text
-    var fl = [['🕵️', '5%', '1%', 46, 7, 0], ['🔍', '40%', '0%', 34, 6.5, -1], ['💣', '76%', '2%', 50, 8, -2],
-              ['🧩', '6%', '88%', 42, 7.5, -2], ['🎡', '44%', '92%', 40, 8.5, -4], ['⚖️', '80%', '88%', 40, 7, -5]];
+    // three floaters, kept in the top and bottom bands so they never sit on the text
+    var fl = [['🕵️', '5%', '1%', 44, 7, 0], ['💣', '80%', '2%', 46, 8, -2], ['🧩', '84%', '86%', 40, 7.5, -3]];
     var names = A.games.map(function (g) { return '<span>' + g.emoji + ' ' + A.esc(g.name) + '</span>'; }).join('');
     var saved = A.nightSaved();
 
@@ -55,30 +54,27 @@
       '<div class="home"><div class="floaters">' + fl.map(function (f) {
         return '<span class="fl" style="--x:' + f[1] + ';--y:' + f[2] + ';--s:' + f[3] + 'px;--d:' + f[4] + 's;--dl:' + f[5] + 's">' + f[0] + '</span>';
       }).join('') + '</div>' +
-      '<p class="eyebrow">Party games · one phone</p>' +
       '<h1 class="logo xl" aria-label="AATAA"><span>A</span><span>A</span><span class="tbl">T</span><span>A</span><span>A</span></h1>' +
+      '<p class="mnemonic">All About Friends, <b>Aataa Always</b></p>' +
       '<p class="tagline">Silent room? <b>AATAA shuru.</b></p>' +
-      '<p class="sub">Tell us who’s in the room. We’ll pick the games and run them right from your phone.</p>' +
+      '<p class="sub">Bored and don’t know what to do? We’ll pick the games and run them from one phone.</p>' +
       (S.ready ? A.champBanner() : '') + A.progPill() +
       '<button class="btn primary big glow" id="start" style="max-width:340px"><span>AATAA shuru!</span><i class="arr" aria-hidden="true">→</i></button>' +
       (saved ? '<button class="btn ghost" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
       (S.ready ? '<button class="btn ghost" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
-      (S.ready ? '' : '<ol class="how3"><li><b>1</b>Tell us who’s there</li><li><b>2</b>Get your lineup</li><li><b>3</b>Pass the phone</li></ol>') +
       '<p class="trust"><span>' + A.games.length + ' games</span><i></i><span>No sign-up</span><i></i><span>Works offline</span>' +
       (A.streak() >= 2 ? '<i></i><span class="hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</p>' +
-      '<p class="homelinks"><button class="link" id="inviteh">📲 Invite friends (QR)</button><button class="link" id="install" hidden>⬇ Install the app</button></p>' +
+      '<p class="homelinks" id="homelinks"' + (installEvt ? '' : ' hidden') + '><button class="link" id="install">⬇ Install the app</button></p>' +
       '<div class="ticker"><div class="track">' + names + names + '</div></div></div>',
       {
         '#start': function () { A.jingle(); A.leaveTo(function () { wizard(0, 'fwd'); }); },
         '#resume': function () { A.nightResume(); },
         '#lvlpill': function () { A.showCrew(); },
-        '#inviteh': function () { A.showInvite(); },
         '#again': function () { A.syncPlayers(); finish(); },
-        '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; A.$('#install').hidden = true; } }
+        '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; var hl = A.$('#homelinks'); if (hl) hl.hidden = true; } }
       },
       { back: null, mode: 'home', title: 'AATAA' }
     );
-    if (installEvt) A.$('#install').hidden = false;
     A.progCalm();
   };
 
@@ -609,6 +605,8 @@
     A.setLang(A.lang() === 'hi' ? 'en' : 'hi');
     A.toast(A.lang() === 'hi' ? '🇮🇳 Hinglish on' : 'English on');
   };
+  var invb = A.$('#inv');
+  if (invb) invb.onclick = function () { A.showInvite(); };
   // host voice: reads prompts aloud (hidden if the browser has no speech support)
   var vb = A.$('#voice');
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) vb.hidden = true;

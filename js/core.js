@@ -506,6 +506,7 @@
     A.setAccent(opts.accentId || (A.cur && A.cur.id) || '_');
     var hb = A.$('#pause'); if (hb) hb.hidden = !ingame;     // ⏸ button: pause + rules, available inside every game
     var lb = A.$('#lang'); if (lb) lb.hidden = ingame;       // language can be changed anywhere except mid-game
+    var ib = A.$('#inv'); if (ib) ib.hidden = ingame;        // invite sheet stays out of the way while a game is running
     A.paintLang();
     A.closePause(); A.closeDlg(); A.setPaused(false);
   };
@@ -826,6 +827,23 @@
     var shareLines = rows.slice(0, 3).map(function (r, i) { return medals[i] + ' ' + r.p.emoji + ' ' + r.p.name + ' — ' + r.s + ' ' + (o.unit || 'pts'); });
     badges.forEach(function (b) { shareLines.push('🏷️ ' + b.p.name + ': ' + b.text); });
 
+    // how the game ended: a tie, a one-point thriller, a close pack or a runaway winner each get their own note and styling
+    var verdict = '', mood = '';
+    if (rows.length > 1 && rows[0].s > 0) {
+      var topTied = rows.filter(function (r) { return r.s === rows[0].s; });
+      if (topTied.length > 1) {
+        mood = 'tied';
+        verdict = '🤝 Photo finish: ' + topTied.map(function (r) { return A.esc(r.p.name); }).join(' & ') + ' share the top spot!';
+      } else {
+        var gap = rows[0].s - rows[1].s;
+        if (gap === 1) { mood = 'close'; verdict = '😮 One point in it — ' + A.esc(rows[0].p.name) + ' sneaks ahead!'; }
+        else if (gap <= 3) { mood = 'close'; verdict = '🔥 ' + A.esc(rows[0].p.name) + ' holds off the pack by ' + gap + '!'; }
+        else if (gap >= 5) { mood = 'runaway'; verdict = '🏃 ' + A.esc(rows[0].p.name) + ' runs away with it by ' + gap + '!'; }
+      }
+    }
+    // a standalone round can grow into a full Game Night right from the result screen
+    var nightOffer = !inNight && !o.noNight && !(o.recap && rows[0].s > 0) && A.planNight && A.nightStart && A.S.players.length >= 2;
+
     var unit = o.unit || 'pts', podium = '', rest = rows;
     if (rows.length >= 3) {
       podium = '<div class="podium">' + [1, 0, 2].map(function (k) {
@@ -836,7 +854,8 @@
       rest = rows.slice(3);
     }
     if (!o.quiet) setTimeout(function () { if (rows[0].s > 0) { A.confetti(); A.sfx('win'); A.buzz([40, 30, 40]); } }, 350);
-    A.render('<div class="center results"><div class="bigav">' + (o.emoji || '🏆') + '</div><h1>' + o.title + '</h1>' + podium +
+    A.render('<div class="center results' + (mood ? ' ' + mood : '') + '"><div class="bigav">' + (o.emoji || '🏆') + '</div><h1>' + o.title + '</h1>' +
+      (verdict ? '<p class="verdict">' + verdict + '</p>' : '') + podium +
       (rest.length ? '<ol class="board">' + rest.map(function (r, i) {
         var idx = rows.indexOf(r);
         return '<li><span class="m">' + (medals[idx] || (idx + 1)) + '</span><span class="nm">' + A.who(r.p) + '</span><span class="pts"><span data-count="' + r.s + '">' + r.s + '</span> ' + unit + '</span></li>';
@@ -850,6 +869,7 @@
       (inNight ? '<button class="btn primary big" id="home">Continue the night ▶</button>'
                : '<button class="btn ' + (o.recap && rows[0].s > 0 ? 'ghost' : 'primary big') + '" id="again">' + (o.againLabel || 'One more round 🔁') + '</button>') +
       (nextG ? '<button class="btn ghost" id="nextup">➡️ Next up: ' + nextG.emoji + ' ' + A.esc(nextG.name) + '</button>' : '') +
+      (nightOffer ? '<button class="btn ghost" id="nightres">🌙 Turn this into a Game Night</button>' : '') +
       '<button class="btn ghost" id="share">📤 Share this result</button>' + A.addPlayerBtn() +
       (inNight ? '' : '<button class="btn ghost" id="home">' + (o.homeLabel || 'Pick another game') + '</button>') + '</div></div>',
       {
@@ -862,6 +882,11 @@
         },
         '#again': function (e, el) { if (A.progEvent) A.progEvent('again'); if (o.again) o.again(e, el); },
         '#nextup': function () { if (A.intro && nextG) A.intro(nextG); },
+        '#nightres': function () {
+          var plan = A.planNight ? A.planNight() : [];
+          if (plan && plan.length > 1) { if (A.jingle) A.jingle(); A.nightStart(plan); }
+          else A.toast('Not enough games fit for a Game Night');
+        },
         '#recap': function () {
           A.showRecap(o.recap({ rows: rows, badges: badges }), function () { A.results(Object.assign({}, o, { quiet: true })); });
         },
