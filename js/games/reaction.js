@@ -15,6 +15,8 @@
       var players = A.S.players, n = players.length;
       var wins = players.map(function () { return 0; });
       var king = A.rand(n), queue = [];
+      // lock portrait orientation for 2-player duel (phone between players)
+      if (screen.orientation) screen.orientation.lock('portrait').catch(function () {});
       // a friend walks in: they can challenge from the next duel
       A.joinHook = function () { n = players.length; A.fit(wins); queue = []; };
       A.leaveHook = function (i) { n = players.length; wins.splice(i, 1); queue = []; if (king === i) king = A.rand(n); else if (king > i) king--; };
