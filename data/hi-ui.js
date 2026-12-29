@@ -155,7 +155,7 @@
     'Who’s the narrator?': 'Narrator kaun hai?',
     'The narrator sees the secret solution and answers everyone’s questions with Yes / No / Irrelevant.': 'Narrator ko secret solution dikhta hai aur wo sabke sawaalon ka jawab Yes / No / Irrelevant se deta hai.',
     'The truth': 'Sach', 'Memorised — start the mystery': 'Yaad kar liya — mystery shuru karo',
-    'Solution:': 'Solution:', '🔓 Reveal the solution': '🔓 Solution dikhao', 'Next mystery ▶': 'Agli mystery ▶',
+    'Solution:': 'Hal:', '🔓 Reveal the solution': '🔓 Hal dikhao', 'Next mystery ▶': 'Agli mystery ▶',
     /* ---- Pass the Bomb ---- */
     'Light the fuse': 'Fuse jalao', 'Answer → pass → repeat!': 'Jawab → pass → repeat!',
     'Say one answer, then pass the phone. No repeats. No pausing. The fuse length is a secret…': 'Ek jawab bolo, phir phone pass karo. Repeat nahi. Ruko mat. Fuse kitna lamba hai, ye secret hai…',
@@ -199,7 +199,7 @@
     'Send my guess': 'Mera guess bhejo', 'Lock it in': 'Pakka karo',
     'It started as': 'Shuru hua tha', 'It started as…': 'Shuru hua tha…', 'It ended as a drawing. Shout what you think it shows!': 'Ye drawing par khatam hua. Chillao ki tumhe isme kya dikh raha hai!',
     /* ---- Imposter ---- */
-    'Word category': 'Word category', '🎲 Surprise me': '🎲 Surprise karo', '✍️ Our own words': '✍️ Hamare apne words',
+    'Word category': 'Shabd ki category', '🎲 Surprise me': '🎲 Surprise karo', '✍️ Our own words': '✍️ Hamare apne words',
     'What does the imposter get?': 'Imposter ko kya milta hai?', '🌀 A similar word (they don’t know!)': '🌀 Milta-julta word (unhe pata nahi hota!)',
     '🤫 No word (they know)': '🤫 Koi word nahi (unhe pata hota hai)', 'How many imposters?': 'Kitne imposters?',
     'If the imposter is caught…': 'Agar imposter pakda gaya…', '🎯 They get one guess at the crew word': '🎯 Crew ke word ka ek guess milta hai',
@@ -219,7 +219,7 @@
     'Tap “Let’s play” on #1 to begin. You can change the crowd or swap games any time.': '#1 pe “Chalo khelein” dabao aur shuru karo. Crowd ya games kabhi bhi badal sakte ho.',
     'Tap ⏸ at the top any time to pause the timers or re-read the rules.': 'Timers rokne ya rules dobara padhne ke liye upar ⏸ kabhi bhi dabao.',
     /* ---- names, personal, game night, lineup header ---- */
-    'Tonight': 'Aaj raat', 'Game night': 'Game night', 'Real names': 'Asli naam',
+    'Tonight': 'Aaj raat', 'Game night': 'Khel ki raat', 'Real names': 'Asli naam',
     'What should we': 'Hum sabko kya', 'call everyone?': 'bulayein?',
     'People love seeing their own name on the screen. Type real names, pick a face for each person, or leave a nickname as it is.': 'Logon ko screen pe apna naam dekhna pasand hai. Asli naam likho, har kisi ke liye face chuno, ya nickname waisa hi rehne do.',
     'Optional · one minute': 'Zaroori nahi · ek minute', 'Make it': 'Ise', 'personal': 'personal banao',
@@ -228,7 +228,7 @@
     'Tap the MVP for +3 points on the night scoreboard.': 'Night scoreboard pe +3 points ke liye MVP pe tap karo.', 'Nobody / skip': 'Koi nahi / skip',
     '🏆 Night scoreboard': '🏆 Raat ka scoreboard', 'Leave Game Night?': 'Game Night chhodni hai?', 'The night scoreboard will be lost.': 'Raat ka scoreboard chala jaayega.', 'Stay': 'Ruko',
     'Start another night': 'Ek aur raat shuru karo', 'Back to the lineup': 'Lineup pe wapas',
-    'Night Champion': 'Night Champion',
+    'Night Champion': 'Raat ka champion',
     'No points tonight. A peaceful night.': 'Aaj raat koi points nahi. Shaanti wali raat.',
     /* ---- fragments inside game sentences ---- */
     'Hold up': 'Utha lo', '1, 2 or 3 fingers': '1, 2 ya 3 ungliyan', 'for the statement you think is the LIE.': 'us statement ke liye jise tum JHOOTH maante ho.',
@@ -240,17 +240,17 @@
     '(a masterpiece of minimalism)': '(minimalism ka masterpiece)', '(no idea)': '(koi idea nahi)',
     'We’ve decided — rank them': 'Hum decide kar chuke — rank karo', 'Argue first. Then lock in a ranking together.': 'Pehle behes karo. Phir milke ek ranking pakki karo.',
     'On three, shout A (top) or B (bottom) together. 1… 2… 3!': 'Teen par ek saath A (upar) ya B (neeche) chillao. 1… 2… 3!',
-    '3 · 2 · 1 → POINT!': '3 · 2 · 1 → POINT!', 'The verdict →': 'Faisla →',
+    '3 · 2 · 1 → POINT!': '3 · 2 · 1 → UNGLI!', 'The verdict →': 'Faisla →',
     'Finish & see board': 'Khatam karo aur board dekho', 'Finish & see crowns': 'Khatam karo aur crowns dekho', 'Finish & see tally': 'Khatam karo aur tally dekho',
-    'Animals': 'Janwar', 'Food': 'Khaana', 'Pop culture': 'Pop culture', 'Everyday stuff': 'Rozmarra ki cheezein', 'Jobs': 'Jobs'
+    'Animals': 'Janwar', 'Food': 'Khaana', 'Pop culture': 'Pop culture ki duniya', 'Everyday stuff': 'Rozmarra ki cheezein', 'Jobs': 'Naukri'
   };
   var R = [
-    [/^Step (\d+) of (\d+)$/, 'Step $1 / $2'],
+    [/^Step (\d+) of (\d+)$/, 'Charan $1 / $2'],
     [/^Resume Game Night · game (\d+) of (\d+)$/, 'Game Night jaari rakho · game $1 / $2'],
     [/^Same crowd as last time · (\d+) people$/, 'Wahi crowd jo pichli baar tha · $1 log'],
-    [/^(\d+) people · (.+)$/, '$1 log · $2'],
-    [/^Tonight · (\d+) (.+)$/, 'Aaj raat · $1 $2'],
-    [/^Matches your (.+) mood$/, 'Tumhare $1 mood se match karta hai'],
+    [/^(\d+) people · (.+)$/, function (m, n, rest) { return n + ' log · ' + rest.replace(/\bsurprise me\b/, 'kuch bhi'); }],
+    [/^Tonight · (\d+) (.+)$/, function (m, n, w) { return 'Aaj raat · ' + n + ' ' + tUI(w); }],
+    [/^Matches your (.+) mood$/, function (m, v) { return 'Tumhare ' + ({ funny: 'mazedaar', brainy: 'dimaag wale', teasing: 'chidhane wale', active: 'energetic', sneaky: 'chalaki', chill: 'aaram wale', deep: 'gehri baat' }[v] || v) + ' mood se match karta hai'; }],
     [/^A crowd-pleaser for (\d+) people$/, '$1 logon ke liye sabki pasand'],
     [/^Browse all games for (\d+) people$/, '$1 logon ke saare games dekho'],
     [/^Hands-free: AATAA runs (\d+) games one after another \(about (\d+) min\), keeps one scoreboard and crowns a champion\.$/, 'Hands-free: AATAA $1 games ek ke baad ek chalata hai (lagbhag $2 min), ek scoreboard rakhta hai aur champion banata hai.'],
@@ -264,7 +264,7 @@
     [/^Turn (\d+) · storyteller$/, 'Baari $1 · storyteller'],
     [/^Turn (\d+)$/, 'Baari $1'],
     [/^Riddle (\d+) of (\d+)$/, 'Paheli $1 / $2'],
-    [/^Reveal (\d+) of (\d+)$/, 'Reveal $1 / $2'],
+    [/^Reveal (\d+) of (\d+)$/, 'Dikhao $1 / $2'],
     [/^Would you rather… #(\d+)$/, 'Tum kya chunoge… #$1'],
     [/^(.+) is up!$/, '$1 ki baari!'],
     [/^Get ready, (.+)!$/, 'Ready ho jao, $1!'],
@@ -286,7 +286,7 @@
     [/^Scores after round (\d+)$/, 'Round $1 ke baad scores'],
     [/^Welcome, (.+)!$/, 'Swagat hai, $1!'],
     [/^Player (\d+) · tap the face to change it$/, 'Player $1 · face badalne ke liye tap karo'],
-    [/^Game night · game (\d+) of (\d+)$/, 'Game night · game $1 / $2'],
+    [/^Game night · game (\d+) of (\d+)$/, 'Khel ki raat · game $1 / $2'],
     [/^Game (\d+)$/, 'Game $1'],
     [/^Start (.+)$/, '$1 shuru karo'],
     [/^Who starred in (.+)\?$/, '$1 mein star kaun tha?'],
@@ -312,14 +312,196 @@
     'Welcome a friend mid-game': 'Game ke beech mein kisi dost ka swagat karo', 'Tap “One more round” 3 times': '“One more round” 3 baar dabao',
     'Get a surprise twist in Game Night': 'Game Night mein surprise twist pao', 'Do 3 party breaks': '3 party breaks karo',
     'Show the invite QR to a friend': 'Dost ko invite QR dikhao', 'Reach level 5': 'Level 5 tak pahuncho', 'Start 50 games': '50 games shuru karo',
-    'Surprises': 'Surprises'
+    'Surprises': 'Surprise mode'
   });
   R.push(
     [/^Unlocks at crew level (\d+)\. Play a few games!$/, 'Level $1 pe unlock hoga. Kuch games khelo!'],
-    [/^Level (\d+) unlocks: (.+)$/, 'Level $1 pe unlock hoga: $2'],
+    [/^Level (\d+) unlocks: (.+)$/, function (m, n, rest) { return 'Level ' + n + ' pe unlock hoga: ' + tUI(rest); }],
     [/^(\d+) XP · (\d+) to level (\d+)$/, '$1 XP · level $3 ke liye $2 baaki'],
     [/^Badges · (\d+) of (\d+)$/, 'Badges · $1 / $2'],
-    [/^Level (\d+) · (.+)$/, 'Level $1 · $2']
+    [/^Level (\d+) · (.+)$/, function (m, n, name) { return 'Level ' + n + ' · ' + tUI(name); }]
+  );
+  /* ---- Wave 4: remaining setup labels, result titles, lines, progression and crew strings ---- */
+  function tUI(s) { return (D.hiUI && D.hiUI.exact && D.hiUI.exact[s]) || s; }
+  Object.assign(X, {
+    /* setup tiles and headings */
+    'Funny': 'Mazedaar', 'Brainy': 'Dimaag wale', 'Teasing': 'Chidhane wale', 'Active': 'Energetic',
+    'Sneaky': 'Chalaki', 'Chill': 'Aaram se', 'Deep talk': 'Gehri baatein',
+    'Teens': 'Teenagers', 'Mixed': 'Mil-jul ke',
+    'Colleagues': 'Office wale', 'Hostel / late night': 'Hostel / late raat', 'Team outing': 'Team ka outing',
+    'House party': 'Ghar ki party', 'friend': 'dost', 'friends': 'dost',
+    'Nicknames': 'Nickname wale', 'Surprises': 'Surprise mode', 'Off': 'Band',
+    'Spicy mode': 'Tadka mode', 'Spicy mode on': 'Tadka mode on', 'Spicy mode off': 'Tadka mode off',
+    'Spicy is for close friends aged 18+': 'Tadka mode sirf kareebi doston ke liye hai, 18+',
+    'Surprises on': 'Surprises chalu', 'Surprises off': 'Surprises band',
+    'Hinglish on': 'Hinglish chalu', 'English on': 'English chalu',
+    'Host voice on': 'Host ki awaaz on', 'Host voice off': 'Host ki awaaz off',
+    'Host voice on. I will read the prompts out loud.': 'Host ki awaaz on. Ab prompts zor se padh kar sunai denge.',
+    'New version ready · tap to refresh': 'Naya version taiyaar hai · refresh karne ke liye tap karo',
+    'Squad locked in!': 'Squad pakka ho gaya!',
+    'inside joke saved': 'inside joke save ho gaya', 'Cleared': 'Saaf kar diya',
+    'Image saved — attach it in your chat': 'Image save ho gayi — chat mein bhej do',
+    'Image saved - attach it in your chat': 'Image save ho gayi - chat mein bhej do',
+    /* dialog and action defaults */
+    'Cancel': 'Radd karo', 'Confirm': 'Pakka karo', 'Save': 'Save karo', 'OK': 'Theek hai',
+    'Reset': 'Reset karo', 'Keep': 'Rehne do', 'Back': 'Wapas', 'Skip': 'Chhodo', 'Undo': 'Wapas lo',
+    'Got it': 'Mil gaya', 'Pass': 'Pass karo', 'Correct': 'Sahi', 'guessed': 'sahi', 'correct': 'sahi',
+    'Perfect telephone!': 'Bilkul sahi chain!', 'Lost in translation': 'Translation mein kho gaya',
+    'It ended as': 'Aakhir mein bana', 'Next →': 'Agla →',
+    /* deck and category labels */
+    'Actions': 'Kaam-kaaj', 'Sports': 'Khel', 'Places': 'Jagah', 'Famous people': 'Mashhoor log',
+    'Characters': 'Kaalpanik kirdaar', 'Jobs': 'Naukri', 'Movies & shows': 'Filmein aur shows',
+    'Daily life': 'Rozmarra ki zindagi', 'Tech': 'Technology', 'Travel': 'Safar', 'Festivals': 'Tyohaar',
+    'Music': 'Sangeet', 'Clothes': 'Kapde', 'South India': 'Dakshin Bharat', 'School & college': 'School aur college',
+    'Desi vibes': 'Desi mahaul', 'Games & hobbies': 'Games aur shauk',
+    /* game setup headings */
+    'Charades setup': 'Charades set karo', 'Who Am I? setup': 'Who Am I? set karo', 'Imposter setup': 'Imposter set karo',
+    'Deck': 'Deck chuno', 'Mode': 'Mode chuno', 'Word category': 'Shabd ki category',
+    'Heads-up (tilt)': 'Maathe pe (tilt)', 'Mixed': 'Mil-jul ke',
+    'A look-alike word for the imposter': 'Imposter ke liye milta-julta word', 'The crew’s secret word': 'Crew ka secret word',
+    'Type both words.': 'Dono words type karo.', 'Type a word first.': 'Pehle ek word type karo.',
+    'The two words need to be different.': 'Dono words alag hone chahiye.',
+    'You’ll type the secret words.': 'Tum secret words type karoge.',
+    '1 imposter': 'Sirf 1 imposter', '2 imposters': '2 log imposter',
+    'Our own words': 'Hamare apne words',
+    'Go around the circle. Each person says one clue word about their secret word. Do two rounds, then argue!': 'Circle mein baari-baari chalo. Har insaan apne secret word ke baare mein ek clue word bole. Do round karo, phir behes karo!',
+    'Vote': 'Vote karo', 'Caught one!': 'Ek pakda gaya!', 'Spin': 'Ghoomao', 'BUZZ!': 'Pakda gaya!',
+    'Leave this game?': 'Ye game chhodna hai?', "This game's scores will be lost.": 'Is game ke scores chale jaayenge.', 'Keep playing': 'Khelte raho',
+    'Diwali, Eid, Christmas, Holi': 'Diwali, Eid, Christmas aur Holi',
+    'Memes': 'Meme wale', 'Space': 'Antariksh', 'Fruits': 'Phal', 'Desi snacks': 'Desi nashte',
+    'Say your guess for the crew’s word out loud. Spell it right and you steal the win. The crew decides if it’s close enough.': 'Crew ke word ka apna guess zor se bolo. Sahi spell kiya to jeet chura li. Crew decide karegi ki kaafi kareeb hai ya nahi.',
+    'The imposter was': 'Imposter tha', 'The imposters were': 'Imposters the',
+    'Imposter’s word': 'Imposter ka word', 'Imposter’s secret': 'Imposter ka secret', 'none 😈': 'koi nahi 😈',
+    /* likely / wyr / never / rank / riddles */
+    'POINT!': 'UNGLI!', 'Crown count': 'Crown ka hisaab', 'Tap from #1 to last': 'Sabko #1 se aakhri tak tap karo',
+    'The verdict': 'Faisla', 'Overall ranking': 'Overall rank', 'Confession board': 'Confession ka board',
+    'confessions': 'raaz', 'Minority defends (20s)': 'Minority bachao (20s)', 'Time!': 'Waqt khatam!',
+    'Big brain board': 'Dimaag ka leaderboard',
+    /* mystery / bomb / tod */
+    'Yes': 'Haan', 'No': 'Naa', 'Irrelevant': 'Bekaar', 'Category': 'Shreni', 'BOOM!': 'DHADAAKA!',
+    'Forfeit!': 'Forfeit aa gaya!', 'Truth': 'Sach', 'Dare': 'Himmat', 'Chaos': 'Dhamaal',
+    /* reaction */
+    'Sit facing each other, phone in the middle. One thumb each on your own pad. When both pads turn green, tap first. Jump early and you lose the round.': 'Aamne-saamne baitho, phone beech mein. Har ek ka ek anghootha apne pad pe. Jab dono pads hare ho jaayein, pehle tap karo. Jaldi dabaya to round haar gaye.',
+    'Ready, steady…': 'Taiyaar ho jao…', 'TAP!': 'AB!', 'They jumped!': 'Jaldi dabaya!', 'Too early!': 'Bahut jaldi!',
+    'Too slow': 'Bahut dheere', 'Next challenger →': 'Agla challenger →', 'Finish & see scores': 'Khatam karo aur scores dekho',
+    'Duel champions': 'Duel ke champions',
+    /* result titles — Charades */
+    'Oscar Material': 'Oscar wali acting', 'Natural Born Actor': 'Janamjhaat actor', 'Bollywood Is Calling': 'Bollywood bula rahi hai',
+    'Over-Acting Champion': 'Over-acting ka champion', 'Statue Mode': 'Statue jaisa', 'Needs Acting Classes': 'Acting classes ki zaroorat',
+    'Silent Film Extra': 'Silent film ka extra', 'Buffering…': 'Abhi load ho raha hai…',
+    /* Who's Most Likely To */
+    'Chief Pointee': 'Sabki ungliyon ka nishana', 'The Usual Suspect': 'Hamesha ka shak wala', 'Public Enemy No. 1': 'Public dushman number 1',
+    'Group Drama Department': 'Group ka drama department', 'Suspiciously Innocent': 'Shak ke had tak masoom',
+    'The Untouchable': 'Kabhi na pakda jaane wala', 'Too Pure For This Group': 'Is group ke liye zyada hi saaf', 'Teflon Friend': 'Teflon dost',
+    /* Never Have I Ever */
+    'Seen It All': 'Sab kuch dekh liya', 'Chaos Magnet': 'Chaos ka chumbak', 'Walking Plot Twist': 'Chalta-firta plot twist',
+    'Main Character': 'Kahani ka hero', 'Suspiciously Clean': 'Shak ke had tak saaf', 'Angel Wings': 'Faristhon ke pankh',
+    'Pure Soul': 'Masoom aatma', 'The Innocent One': 'Sabse masoom',
+    /* Rank Your Friends */
+    'Group Favourite': 'Group ki pasand', 'Everyone’s Top Pick': 'Sabki pehli pasand', 'The Chosen One': 'Chuna hua insaan',
+    'Teacher’s Pet': 'Teacher ka chamcha', 'Humble Pie': 'Neeche wale ka sabr', 'Lowest Rank, Biggest Heart': 'Sabse neeche, sabse bada dil',
+    'Rebuilding Era': 'Naye daur ki shuruaat', 'Underdog': 'Andekha hero',
+    /* Riddle Rush */
+    'Big Brain Energy': 'Bade dimaag ki energy', 'Walking Google': 'Chalta-firta Google', 'Riddle Royalty': 'Paheliyon ka raja',
+    'Sherlock of the Group': 'Group ka Sherlock', 'Brain on Airplane Mode': 'Airplane mode pe dimaag', 'Vibes Only': 'Sirf vibes',
+    'Professional Guesser (wrong)': 'Professional guesser (galat)', 'Here For the Snacks': 'Sirf snacks ke liye',
+    /* Two Truths */
+    'Master Deceiver': 'Dhokebaazi ka ustad', 'Poker Face Champion': 'Poker face ka champion', 'Born Liar': 'Janamjhaat jhootha',
+    'Lie Detector Certified': 'Lie detector se certified', 'Open Book': 'Khuli kitaab', 'Wears It All on Their Face': 'Chehre pe sab likha hai',
+    'Honest to a Fault': 'Hadd se zyada imaandaar', 'Easiest to Read': 'Sabse aasaan padhne wala',
+    /* Reaction Duel */
+    'Fastest Thumb': 'Sabse tez anghootha', 'Reflex King': 'Reflex ka raja', 'Lightning Fingers': 'Bijli jaisi ungliyan',
+    'Blink and You Lose': 'Palk jhapki to haar', 'Sleepy Thumbs': 'Sote hue anghoothe', 'Slow-Mo Specialist': 'Slow-motion ka ustad',
+    'Still Loading': 'Abhi bhi load ho raha hai',
+    /* Don't Say It */
+    'Master of Words': 'Shabdon ka ustad', 'Walking Thesaurus': 'Chalta-firta thesaurus', 'Clue King/Queen': 'Clues ke raja/rani',
+    'Dictionary With Legs': 'Pairon wali dictionary', 'Tongue Tied': 'Zubaan pe taala', 'Said the Forbidden Word': 'Banned word bol diya',
+    'Lost For Words': 'Shabd kho gaye',
+    /* Who Am I? */
+    'Mind Reader': 'Dimaag padhne wala', 'Forehead Genius': 'Maathe ka genius', 'Quickest Brain': 'Sabse tez dimaag',
+    'Clue Whisperer': 'Clues ka jaadugar', 'Forehead Blank': 'Maathe pe kuch nahi', 'Needs More Clues': 'Aur clues chahiye',
+    'Still Guessing': 'Abhi bhi guess kar rahe ho',
+    /* Game Night finale */
+    'Night Champion': 'Raat ka champion', 'Ruler of the Room': 'Kamre ka raja', 'Main Character Tonight': 'Aaj raat ka hero',
+    'Undisputed King/Queen': 'Bina kisi shak ke king/queen', 'Always Fun to Have': 'Hamesha mazedaar', 'Still Here for the Snacks': 'Abhi bhi snacks ke liye yahin',
+    'Winning Hearts Instead': 'Dil jeet liye', 'Rematch Pending': 'Rematch baaki hai',
+    /* line() summaries */
+    'Zero crowns. Suspiciously nice crowd.': 'Ek bhi crown nahi. Shak ke had tak acche log.',
+    'Nobody has done anything. Suspicious.': 'Kisi ne kuch nahi kiya. Shak wali baat hai.',
+    'No rankings were made. Diplomatic crowd.': 'Koi ranking nahi bani. Bahut samajhdaar log.',
+    'Nobody scored. Everyone is a terrible liar.': 'Kisi ne score nahi kiya. Sab bahut kharab jhoothe hain.',
+    'No duels played. Fear?': 'Koi duel nahi hua. Darr lag raha hai kya?',
+    /* progression: levels and badges */
+    'Silent Room': 'Shaant Kamra', 'Ice Breakers': 'Baat-cheet ki shuruaat', 'Warm-Up Squad': 'Warm-up wali team',
+    'Regulars': 'Purane kheladi', 'Party Starters': 'Party ka dhamaal', 'Game Night Gang': 'Game Night gang',
+    'Chaos Crew': 'Chaos crew', 'Main Characters': 'Main characters', 'Legends': 'Legend log', 'AATAA Royalty': 'AATAA royalty',
+    'First Round': 'Pehla round', 'Explorer': 'Ghumakkad', 'Night Owl': 'Raat ka ullu', 'Night Regular': 'Raat ka regular',
+    'Full House': 'Poora ghar', 'Dynamic Duo': 'Dynamic jodi', 'Sherlock': 'Detective Sherlock', 'Smooth Operator': 'Chalaak khiladi',
+    'On Fire': 'Aag pe', 'Desi Mode': 'Desi andaaz', 'Wordsmith': 'Shabdon ka karigar', 'Guest of Honour': 'Khaas mehmaan',
+    'One More Round': 'Ek aur round', 'Plot Twist': 'Naya mod', 'Good Sport': 'Achha khiladi', 'Recruiter': 'Dost bulane wala',
+    'Party Starter': 'Party ka engine', 'Marathon': 'Lambe khel ka khiladi',
+    /* unlocks */
+    'Party breaks: surprise group challenges between rounds': 'Party breaks: rounds ke beech surprise group challenges',
+    '“Memes” nicknames': '“Memes” wale nicknames', 'Game Night twists: The Heist and Crowd’s Choice': 'Game Night twists: The Heist aur Crowd’s Choice',
+    'Golden confetti': 'Sunehri confetti', 'Game Night twist: Jackpot': 'Game Night twist: Bada inaam', '“Space” nicknames': '“Space” wale nicknames',
+    /* crew and hall of fame */
+    'Hall of fame': 'Fame wala hall', 'Crew': 'Hamara crew', 'crew': 'crew log', 'Your crew': 'Tumhari crew',
+    'Play more to earn a title': 'Aur khelo, title pao', 'Stats stay on this phone, matched by name.': 'Stats isi phone pe rehte hain, naam se match hote hain.',
+    'wins': 'jeet', 'games': 'khele', 'pts': 'points', 'play': 'khelo', 'won': 'jeeta', 'caught': 'pakda',
+    'Night Legend': 'Raat ka legend', 'Serial Winner': 'Hamesha ka winner', 'Master Liar': 'Jhooth ka ustad',
+    'Born Detective': 'Janamjhaat detective', 'Caught Red-Handed': 'Rangay haath pakda gaya', 'On a Roll': 'Lagataar jeet',
+    'Never Misses a Night': 'Ek raat bhi miss nahi', 'Regular': 'Regular kheladi',
+    'Reset the hall of fame?': 'Hall of fame reset karna hai?',
+    'All wins, titles, XP, badges and the champion are erased on this phone.': 'Is phone se saari jeetein, titles, XP, badges aur champion mit jaayenge.',
+    'Fresh start': 'Bilkul nayi shuruaat', 'Your night in one picture': 'Tumhari raat ek picture mein',
+    'Share to the group chat': 'Group chat mein share karo', 'Save the picture': 'Picture save karo', 'Saved': 'Save ho gaya',
+    'Recap': 'Raat ka khulasa',
+    /* invite */
+    'Make it personal': 'Ise personal banao', 'Invite': 'Dosto ko bulao', 'Scan to': 'Scan karo,', 'play': 'khelo',
+    /* misc */
+    'friends': 'dost', 'family': 'family wale', 'new faces': 'naye log', 'colleagues': 'office wale', 'kids': 'bachche',
+    'Warm-up': 'Shuruaati game', 'Main event': 'Asli khel', 'Wildcard': 'Joker game', 'Bonus pick': 'Bonus wala',
+    'lineup': 'lineup ki list'
+  });
+  R.push(
+    [/^Round (\d+)$/, 'Round $1'],
+    [/^Mystery #(\d+)$/, 'Mystery #$1'],
+    [/^Statement (\d+)$/, 'Statement $1'],
+    [/^(\d+) games$/, '$1 khel'],
+    [/^(\d+)-day streak$/, '$1 din ki lagatar'],
+    [/^Lv (\d+) · (.+)$/, function (m, n, name) { return 'Lv ' + n + ' · ' + tUI(name); }],
+    [/^Category: (.+)$/, function (m, name) { return 'Category: ' + tUI(name.trim()); }],
+    [/^Narrator: (.+)$/, 'Narrator: $1'],
+    [/^(\d+) (got|guessed)$/, '$1 sahi'],
+    [/^Rename (.+)$/, '$1 ka naam badlo'],
+    [/^(.+) · make up the words$/, '$1 · words banayenge'],
+    [/^(.+) goes first$/, '$1 se shuruaat'],
+    [/^(\d+) imposters?$/, '$1 log imposter'],
+    [/^Imposter (\d+)×, won (\d+), caught (\d+)$/, 'Imposter $1 baar, $2 baar jeeta, $3 baar pakda'],
+    [/^Stick figures are welcome\. Terrible drawings make a better game\. The phone passes (\d+) times, then shows the whole chain\.$/, 'Stick figures bhi chalenge. Jitni kharab drawing, utna mazedaar game. Phone $1 baar pass hota hai, phir poori chain dikhata hai.'],
+    [/^(Truth|Dare|Chaos) → (.+)$/, function (m, k, n) { return ({ Truth: 'Sach', Dare: 'Himmat', Chaos: 'Dhamaal' }[k]) + ' → ' + n; }],
+    [/^(.+) is the reigning champion(?: · (\d+) wins in a row)?$/, function (m, n, s) { return n + ' abhi ka champion hai' + (s ? ' · ' + s + ' lagataar jeet' : ''); }],
+    [/^Won (.+)\. Who’s taking the crown tonight\?$/, function (m, g) { return tUI(g) + ' mein jeeta. Aaj raat crown kaun lega?'; }],
+    [/^(.+) must…$/, '$1 ko karna hoga…'],
+    [/^(.+) wins the duel!$/, '$1 ne duel jeet liya!'],
+    [/^Stays on as king with (\d+) wins?\. Who dares challenge\?$/, 'King bana raha, ab tak $1 jeet. Challenge karne ki himmat hai?'],
+    [/^(.+) is officially the most-pointed-at\. Everyone else: you know what you did\.$/, '$1 par sabse zyada ungliyan padi. Baaki sab: tumhe pata hai tumne kya kiya.'],
+    [/^(.+) has the best stories\. Ask them\.$/, '$1 ke paas sabse achhe kisse hain. Unse poocho.'],
+    [/^(.+) tops the table\. The rest of you know why\.$/, '$1 table pe top pe hai. Baaki sab jaante hain kyun.'],
+    [/^(.+) has the sharpest mind tonight\.$/, 'Aaj raat $1 ka dimaag sabse tez chala.'],
+    [/^(.+) described their way to the top\.$/, '$1 ne describe karke top tak ka raasta banaya.'],
+    [/^(.+) reads minds\. Forehead champion\.$/, '$1 dimaag padh leta hai. Maathe ka champion.'],
+    [/^(.+) is leading\. Stage name pending\.$/, '$1 aage nikal gaya. Stage name abhi baaki hai.'],
+    [/^(.+) has the quickest thumbs in the room\.$/, 'Kamre mein sabse tez anghoothe $1 ke hain.'],
+    [/^(.+) takes the crown tonight\. Everyone else: see you next weekend\.$/, '$1 aaj raat crown le gaya. Baaki sab: agle weekend milte hain.'],
+    [/^(.+) defends the crown! (\d+) in a row$/, '$1 ne crown bachaya! $2 lagataar jeet'],
+    [/^New champion! (.+) takes the crown from (.+)$/, 'Naya champion! $1 ne $2 se crown cheen liya'],
+    [/^(.+) is the champion$/, '$1 champion hai'],
+    [/^Max (\d+) players$/, 'Max $1 log'],
+    [/^(\d+) inside jokes? saved$/, '$1 inside jokes save hue'],
+    [/^Squad locked in! (.*)$/, 'Squad pakka ho gaya! $1'],
+    [/^(\d+) confessions?$/, '$1 raaz'],
+    [/^How to play (.+)$/, 'Kaise khelein: $1']
   );
   Object.keys(X).forEach(function (k) { if (X[k] !== k) D.hiUI.exact[k] = X[k]; });
   R.forEach(function (r) { D.hiUI.rx.push(r); });

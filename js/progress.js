@@ -179,7 +179,14 @@
     'Imposter round': 'Imposter round', 'Party break': 'Party break', 'Surprise twist': 'Surprise twist', 'Invited friends': 'Dosto ko bulaya' };
   function whyText(s) {
     var m = String(s).match(/^(.*) (\+\d+)$/), base = m ? m[1] : s;
-    return (A.lang && A.lang() === 'hi' && WHYHI[base] ? WHYHI[base] : base) + (m ? ' ' + m[2] : '');
+    if (A.lang && A.lang() === 'hi') {
+      if (WHYHI[base]) base = WHYHI[base];
+      else if (base.indexOf('Badge: ') === 0) {
+        var bn = base.slice(7), ex = A.data && A.data.hiUI && A.data.hiUI.exact;
+        base = 'Badge: ' + ((ex && ex[bn]) || (A.tr && A.tr(bn)) || bn);
+      }
+    }
+    return base + (m ? ' ' + m[2] : '');
   }
 
   // "+25 XP" strip for the results screen; the bar slides from where it was to where it is now

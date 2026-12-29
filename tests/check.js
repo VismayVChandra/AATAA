@@ -166,6 +166,12 @@ Object.keys(D.packs || {}).forEach(function (k) {
   (D.riddles || []).forEach(function (r) { english[r.q] = 1; english[r.a] = 1; });
   (D.mystery || []).forEach(function (m) { english[m.title] = 1; english[m.story] = 1; english[m.solution] = 1; (m.hints || []).forEach(function (h) { english[h] = 1; }); });
   addAll((D.bomb || {}).cats); addAll((D.bomb || {}).forfeits); addAll((D.twotruths || {}).nudges);
+  (D.daily || []).forEach(function (t) { english[text(t)] = 1; });
+  Object.keys(D.charades || {}).forEach(function (k) { (D.charades[k].words || []).forEach(function (w) { english[text(w)] = 1; }); });
+  Object.keys(D.whoami || {}).forEach(function (k) { (D.whoami[k].items || []).forEach(function (it) { english[text(it[1])] = 1; }); });
+  Object.keys(D.words || {}).forEach(function (k) { (D.words[k].pairs || []).forEach(function (p) { english[text(p[0])] = 1; english[text(p[1])] = 1; }); });
+  (D.forbidden || []).forEach(function (x) { english[text(x.t)] = 1; (x.x || []).forEach(function (b) { english[text(b)] = 1; }); });
+  (D.drawwords || []).forEach(function (w) { english[text(w)] = 1; });
   var rev = {};
   keys.forEach(function (k) {
     var v = H[k];

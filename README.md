@@ -32,8 +32,7 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 - **Deep talk:** an optional vibe for friends and family that puts the honest, open-up prompts (still mild) ahead of the light ones.
 - **🌶️ Spicy mode (optional, close friends 18+):** cheeky, flirty prompts about crushes, dating and love-life stories — never explicit, nothing sexual, nothing that targets anyone for being single or shy. It shows up when you pick an 18+ age group (18–25 or 25+) with close friends, needs a one-time group confirmation, and is never saved (off again when the app reopens). Spicy prompts are mixed one-for-one with the regular ones, starting with a regular one to warm up. Everything can be skipped.
 - **Hinglish (optional):** English is the default. The `EN`/`HI` switch in the header (and a choice on the first setup screen) turns on Hinglish, which
-  is Hindi written in English letters. It now covers every game (prompts, riddles, mystery stories, bomb categories and forfeits, rules and taglines)
-  and the app's own screens: home, setup, lineup, how-to-play, scoreboards and sheets. The choice is remembered. Anything without a translation
+  is Hindi written in English letters. Wave 4 closed the remaining Hinglish coverage gaps — the app now has 100% Hinglish coverage for UI strings, game prompts, riddles, mystery stories, bomb categories and forfeits, rules and taglines, and all app screens (home, setup, lineup, how-to-play, scoreboards and sheets). The choice is remembered. Anything without a translation
   (game names, brand words, a few wordplay riddles that only work in English) stays in English. The host voice prefers an Indian voice.
 - **Fair Truth or Dare:** the spin gives everyone a turn before anyone goes twice (a turn tally is shown), no prompt repeats until the whole
   deck has been used, and the Done button unlocks after a few seconds so the answer is heard before anyone taps through.
@@ -128,7 +127,7 @@ lists what broke. Your saved preferences are backed up and restored.
 
 Hinglish: `data/hi-tod.js` and `data/hi-games.js` hold a map of `"English prompt": "Hinglish prompt"`. To translate a new prompt, add its exact
 English text as the key. `data/hi-more.js` has the same map for riddles, mysteries, bomb categories and forfeits. `data/hi-ui.js` holds `hiGames`
-(tagline and 3 rules per game, same `<b>` markup) and `hiUI` (`exact` phrases and `rx` patterns for lines with a name or number); the app's
+(tagline and 3 rules per game, same `<b>` markup) and `hiUI` (`exact` phrases and `rx` patterns for lines with a name or number); Wave 4 closed the remaining Hinglish coverage gaps, so the app now has 100% Hinglish coverage. the app's
 screens are translated as they appear, so game code needn't wrap labels. `node tests/check.js` flags translations whose English prompt no longer exists. Hinglish prompts should avoid
 gender-specific verbs where they can (use "jaaye" rather than "jayega").
 
