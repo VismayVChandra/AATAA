@@ -484,7 +484,7 @@
   A.render = function (html, handlers, opts) {
     opts = opts || {};
     A.cleanup();
-    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    A.hush();
     var app = A.$('#app');
     app.innerHTML = '<section class="screen ' + (opts.cls || '') + '">' + html + '</section>';
     window.scrollTo(0, 0);
@@ -643,27 +643,94 @@
     }
   };
 
-  /* ---------- read-aloud host voice (browser speech, free and offline-capable) ---------- */
+  /* ---------- read-aloud host voice (browser speech, free and offline-capable) ----------
+     Natural-sounding browser voices (Edge/Chrome "Natural/Neural/Online", Google, Siri) are ranked above old
+     robotic ones; prompts are spoken sentence by sentence for human-like pauses, and long lines are split so a
+     phone never cuts a prompt off halfway. */
+  var VOICE_GOOD = /natural|neural|online|premium|enhanced|studio|wavenet/i;
+  var VOICE_NICE = /google|microsoft|neerja|prabhat|heera|veena|swara|madhur|kalpana|hemant|raveena|samantha|aria|jenny|zira|ava/i;
+  var VOICE_ROBOT = /compact|espeak|festival|pico|novelty|whisper|zarvox|albert|bad news|good news|bells|boing|bubbles|cellos|jester|organ|superstar|trinoids|wobble|bahh|junior|ralph|fred|kathy|grandma|grandpa|rocko|shelley|sandy/i;
   A.pickVoice = function () {
-    var vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-    var pick = function (re) { return vs.filter(function (v) { return re.test(v.lang.replace('_', '-')); })[0]; };
-    // Hinglish is Hindi written in English letters: an Indian voice reads it best
-    if (A.lang() === 'hi') return pick(/^hi-IN$/i) || pick(/^en-IN$/i) || pick(/^hi/i) || pick(/^en/i) || null;
-    return pick(/^en-IN$/i) || pick(/^en/i) || null;
+    var vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [], hi = A.lang() === 'hi';
+    if (vs.length && !A._voices) A._voices = vs; else if (!vs.length && A._voices) vs = A._voices;
+    var best = null, bestScore = -1e9;
+    vs.forEach(function (v) {
+      var lang = String(v.lang || '').replace('_', '-').toLowerCase(), name = String(v.name || '');
+      var s = 0;
+      if (hi ? /^hi-in$/i.test(lang) : /^en-in$/i.test(lang)) s += 100;
+      else if (hi && /^hi/i.test(lang)) s += 65;
+      else if (/^en-in/i.test(lang)) s += hi ? 55 : 95;
+      else if (/^en-gb/i.test(lang)) s += 40;
+      else if (/^en-au/i.test(lang)) s += 35;
+      else if (/^en-us/i.test(lang)) s += 30;
+      else if (hi && /^en/i.test(lang)) s += 25;
+      else if (/^en/i.test(lang)) s += 15;
+      else return;                                     // wrong language family
+      if (VOICE_GOOD.test(name)) s += 40;
+      if (/google/i.test(name)) s += 20;
+      if (VOICE_NICE.test(name)) s += 15;
+      if (VOICE_ROBOT.test(name)) s -= 90;
+      if (v.default) s += 3;
+      if (s > bestScore) { bestScore = s; best = v; }
+    });
+    return best;
   };
+  var saySeq = 0;
+  A.hush = function () { saySeq++; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} };
+  // split a prompt into speakable sentences, then split very long ones at commas so nothing gets clipped
+  function sayChunks(s) {
+    var sents = s.match(/[^.!?…]+[.!?…]+["'”’)\]]*\s*|[^.!?…]+$/g) || [s], out = [];
+    sents.forEach(function (x) {
+      x = x.trim(); if (!x) return;
+      if (x.length <= 170) { out.push(x); return; }
+      var words = x.split(' '), cur = '';
+      words.forEach(function (w) {
+        var next = cur ? cur + ' ' + w : w;
+        if (cur && next.length > 150 && /[,;:]\s*$/.test(cur)) { out.push(cur); cur = w; }
+        else if (cur && next.length > 220) { out.push(cur); cur = w; }
+        else cur = next;
+      });
+      if (cur) out.push(cur);
+    });
+    return out.length ? out : [s];
+  }
   A.say = function (text) {
     if (!A.S.voice || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
     try {
-      speechSynthesis.cancel();
-      var clean = String(text).replace(/<[^>]+>/g, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '').replace(/\s+/g, ' ').trim();
+      A.hush();
+      var seq = saySeq;
+      var clean = String(text).replace(/<[^>]+>/g, ' ')
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ')
+        .replace(/&/g, ' and ')
+        .replace(/\bAATAA\b/g, 'Aataa')            // speak it as the word, not five letters
+        .replace(/\bvs\.?(?=\s|$)/gi, 'versus')
+        .replace(/[—–]/g, ', ')
+        .replace(/…/g, '...')
+        .replace(/\s+/g, ' ').trim();
       if (!clean) return;
-      var u = new SpeechSynthesisUtterance(clean), v = A.pickVoice();
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = A.lang() === 'hi' ? 'hi-IN' : 'en-IN';
-      u.rate = 1;
-      speechSynthesis.speak(u);
+      var v = A.pickVoice(), list = sayChunks(clean), i = 0;
+      function next() {
+        if (seq !== saySeq || i >= list.length) return;
+        var chunk = list[i++];
+        var u = new SpeechSynthesisUtterance(chunk);
+        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = A.lang() === 'hi' ? 'hi-IN' : 'en-IN';
+        u.rate = chunk.length > 120 ? 0.96 : 1;     // a touch slower on long prompts; short lines keep their punch
+        u.pitch = 1.02;
+        var done = false, guard;
+        function go() { if (done) return; done = true; clearTimeout(guard); if (seq === saySeq) next(); }
+        guard = setTimeout(go, Math.max(5000, chunk.length * 140 + 2500));   // safety net if a browser drops onend
+        u.onend = go; u.onerror = go;
+        speechSynthesis.speak(u);
+        if (speechSynthesis.paused) speechSynthesis.resume();
+      }
+      next();
     } catch (e) {}
   };
-  if (window.speechSynthesis) speechSynthesis.onvoiceschanged = function () {};
+  if (window.speechSynthesis) {
+    // warm up the voice list (some browsers only fill it after the first call or an event)
+    try { speechSynthesis.getVoices(); } catch (e) {}
+    speechSynthesis.onvoiceschanged = function () { try { A._voices = speechSynthesis.getVoices(); } catch (e) {} };
+  }
 
   /* ---------- stats, favourites, daily pick (localStorage only) ---------- */
   function key(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }

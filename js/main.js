@@ -615,7 +615,7 @@
     S.voice = !S.voice; A.save();
     vb.classList.toggle('off', !S.voice);
     A.toast(S.voice ? '🗣️ Host voice on' : 'Host voice off');
-    if (S.voice) A.say('Host voice on. I will read the prompts out loud.'); else { try { speechSynthesis.cancel(); } catch (e) {} }
+    if (S.voice) A.say('Host voice on. I will read the prompts out loud.'); else A.hush();
   };
   A.showHome();
 

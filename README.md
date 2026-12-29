@@ -56,7 +56,7 @@ and it recommends three games in order: **warm-up → main event → wildcard**.
 - **Game Night survives a reload:** the plan and scoreboard are kept on the phone for 12 hours; the home screen offers “Resume Game Night”.
 - **Real names:** setup lets you type friends' real names instead of using nicknames.
 - **Updates:** phones already running an older version get a “New version ready” banner (it never reloads mid-game by itself).
-- **Host voice:** the 🗣️ button reads prompts aloud using the browser's built-in speech. Tap a prompt card to hear it again.
+- **Host voice:** the 🗣️ button reads prompts aloud using the browser's built-in speech. Tap a prompt card to hear it again. It picks the most natural voice the phone has (neural/natural/online voices first, then Indian English/Hindi voices, skipping old robotic ones), speaks sentence by sentence with natural pauses and splits very long prompts so the phone never clips them, and tidies text for speech (emojis, dashes, "&", "vs", and "AATAA" spoken as a word). Still no network calls, no API keys and works offline.
 
 ## Font
 
