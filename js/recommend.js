@@ -102,4 +102,28 @@
     out.forEach(function (o) { o.why = whyFor(o.g); });
     return out;
   };
+
+  // return more games beyond the 3-ladder, for "See more games" flow
+  A.moreGames = function () {
+    var S = A.S, vibes = S.vibes.length ? S.vibes : null;
+    var base = A.games.filter(function (g) { return allowed(g); });
+    var pool = base.filter(function (g) { return A.fits(g) && g.mins[0] <= S.time; });
+    if (!pool.length) pool = base.filter(A.fits);
+
+    var scored = pool.map(function (g) { return { g: g, s: score(g) }; });
+    scored.sort(function (a, b) { return b.s - a.s; });
+
+    var out = [];
+    var used = {};
+    // skip games already in the current picks
+    if (A.picks) A.picks.forEach(function (x) { used[x.g.id] = 1; });
+
+    scored.forEach(function (x) {
+      if (out.length >= 8) return;       // show max 8 extra
+      if (used[x.g.id]) return;
+      used[x.g.id] = true;
+      out.push({ g: x.g, role: { label: 'More games', e: 0, note: whyFor(x.g) } });
+    });
+    return out;
+  };
 })();
