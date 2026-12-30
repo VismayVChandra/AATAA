@@ -193,13 +193,13 @@
       '<p class="mute">Point a friend’s camera here. AATAA opens right in their browser: no app, no sign-up, free.</p>' +
       '<button class="qrcard" id="qrbig" aria-label="Show the code bigger">' + A.qrSvg(url) + '</button>' +
       '<p class="qrurl">' + A.esc(shown) + '</p>' +
-      '<div class="stack"><button class="btn primary big" id="qshare">📤 Send the link</button>' +
-      '<button class="btn ghost" id="qcopy">🔗 Copy the link</button>' +
-      '<button class="btn ghost" id="qfull">🔆 Show bigger for the room</button></div></div>',
+      '<div class="stack"><button class="btn primary big" id="qshare">Send the link</button>' +
+      '<button class="btn ghost" id="qcopy">Copy the link</button>' +
+      '<button class="btn ghost" id="qfull">Show bigger for the room</button></div></div>',
       {
         '#qshare': function () { A.invite(); },
         '#qcopy': function () {
-          function ok() { A.toast('🔗 Link copied'); }
+          function ok() { A.toast('Link copied'); }
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function () { A.toast(shown, 4000); });
           else A.toast(shown, 4000);
         },

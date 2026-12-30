@@ -72,8 +72,8 @@
   D.hiUI = { exact: {}, rx: [] };
   var X = {
     /* ---- home ---- */
-    'Silent room?': 'Kamra shaant hai?',
-    'Bored and don’t know what to do? We’ll pick the games and run them from one phone.': 'Bore ho gaye aur samajh nahi aa raha kya karein? Games hum chunenge aur ek hi phone se chalayenge.',
+    'Bored? Don’t know what to do?': 'Bore ho gaye? Samajh nahi aa raha kya karein?',
+    'We’ll pick the games and run them from one phone.': 'Games hum chunenge aur ek hi phone se chalayenge.',
     'No sign-up': 'Koi sign-up nahi', 'Works offline': 'Offline bhi chalta hai', 'Install the app': 'App install karo',
     /* ---- setup ---- */
     'How many in': 'Squad mein', 'the squad?': 'kitne log hain?',
@@ -116,6 +116,10 @@
     'Once the room is warm, this is the one.': 'Jab mahaul garam ho jaaye, tab ye wala.',
     'Loud, silly, unpredictable. Save it for last.': 'Shor, silly, kuch bhi ho sakta hai. Ise aakhir ke liye bachao.',
     'Let’s play': 'Chalo khelein', 'Swap game': 'Game badlo', 'Or try something different': 'Ya kuch alag try karo',
+    'See more games': 'Aur games dekho', 'More games': 'Aur games', 'More for': 'Aur bhi', 'your crowd': 'tumhare crowd ke liye',
+    'Fresh picks that fit this crowd, beyond your 3-game lineup.': 'Is crowd ke liye naye picks, tumhari 3-game lineup se aage.',
+    'Back to lineup': 'Lineup pe wapas',
+    'No more games fit this crowd right now. Try changing the crowd or time.': 'Abhi is crowd ke liye aur games fit nahi hote. Crowd ya time badal ke dekho.',
     'New · let AATAA host': 'Naya · AATAA ko host karne do', 'Run the whole night': 'Poori raat chalao', 'Start Game Night': 'Game Night shuru karo',
     'AATAA of the day': 'Aaj ka AATAA', 'Today’s twist:': 'Aaj ka twist:', 'Play it with the twist': 'Twist ke saath khelo',
     'Shuffle the lineup': 'Lineup shuffle karo', 'Our crew’s hall of fame': 'Hamare crew ka hall of fame', 'Change the crowd': 'Crowd badlo',

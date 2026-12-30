@@ -95,6 +95,7 @@
   function hiNode(n) {
     var p = n.parentNode;
     if (!p || /^(SCRIPT|STYLE|TEXTAREA|INPUT|CANVAS)$/.test(p.nodeName)) return;
+    if (p.closest && p.closest('[data-hi-skip]')) return;
     var t = n.nodeValue;
     if (!t || !/[A-Za-z]{2}/.test(t)) return;
     var m = t.match(/^(\s*)([\s\S]*?)(\s*)$/), core = m[2].replace(/\s+/g, ' ');
@@ -524,7 +525,7 @@
     d.innerHTML = '<div class="sheetcard card howto"><h3>⏸ Paused</h3>' +
       '<p class="mute small">' + (A.timerActive ? 'The timer is stopped. ' : '') + 'Take your time; nothing moves until you resume.</p>' +
       '<h3 style="margin-top:4px">' + g.emoji + ' How to play ' + A.esc(g.name) + '</h3>' +
-      '<ol class="steps">' + A.gameRules(g).map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol>' +
+      '<ol class="steps"' + (A.lang() === 'hi' ? ' data-hi-skip' : '') + '>' + A.gameRules(g).map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol>' +
       '<button class="btn primary" id="pzok">▶ Resume</button>' +
       '<button class="btn ghost" id="pzleave">Leave game</button></div>';
     d.addEventListener('click', function (e) { if (e.target === d) A.closePause(); });
@@ -936,6 +937,7 @@
       (inNight ? '<button class="btn primary big" id="home">Continue the night ▶</button>'
                : '<button class="btn ' + (o.recap && rows[0].s > 0 ? 'ghost' : 'primary big') + '" id="again">' + (o.againLabel || 'One more round 🔁') + '</button>') +
       (nextG ? '<button class="btn ghost" id="nextup">➡️ Next up: ' + nextG.emoji + ' ' + A.esc(nextG.name) + '</button>' : '') +
+      (!inNight && A.moreGames ? '<button class="btn ghost" id="moregames">✨ See more games</button>' : '') +
       (nightOffer ? '<button class="btn ghost" id="nightres">🌙 Turn this into a Game Night</button>' : '') +
       '<button class="btn ghost" id="share">📤 Share this result</button>' + A.addPlayerBtn() +
       (inNight ? '' : '<button class="btn ghost" id="home">' + (o.homeLabel || 'Pick another game') + '</button>') + '</div></div>',
@@ -949,6 +951,7 @@
         },
         '#again': function (e, el) { if (A.progEvent) A.progEvent('again'); if (o.again) o.again(e, el); },
         '#nextup': function () { if (A.intro && nextG) A.intro(nextG); },
+        '#moregames': function () { A.showMoreGames(function () { A.results(Object.assign({}, o, { quiet: true })); }); },
         '#nightres': function () {
           var plan = A.planNight ? A.planNight() : [];
           if (plan && plan.length > 1) { if (A.jingle) A.jingle(); A.nightStart(plan); }
@@ -1013,7 +1016,7 @@
 
   A.invite = function () {
     var url = A.siteUrl();
-    var text = 'Silent room? AATAA shuru. 🎉 Party games on one phone, no sign-up, works offline:';
+    var text = 'Bored? Don’t know what to do? AATAA shuru. 🎉 Party games on one phone, no sign-up, works offline:';
     if (navigator.share) {
       navigator.share({ title: 'AATAA', text: text, url: url }).catch(function () {});
     } else {
@@ -1054,7 +1057,7 @@
       y += 100;
     });
     x.textAlign = 'center'; x.fillStyle = '#a9a1d4'; x.font = '600 34px system-ui, Arial, sans-serif';
-    x.fillText('Silent room? AATAA shuru.', 540, 1010);
+    x.fillText('Bored? Don’t know what to do? AATAA shuru.', 540, 1010);
 
     A.shareCanvas(c, text, 'aataa-result.png');
   };

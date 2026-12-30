@@ -385,7 +385,7 @@
     errors.length = 0; setCrowd('friends', 'young', 5);
     A.S.ready = false; A.cur = null; A.showHome(); await sleep(40);
     check(A.$$('.home .floaters .fl').length === 3, 'Home keeps just three floating icons');
-    check(!!q('.home .mnemonic') && /All About Friends/.test(q('.home .mnemonic').textContent) && /Aataa Always/.test(q('.home .mnemonic').textContent), 'Home shows the brand mnemonic under the logo');
+    check(!!q('.home .mnemonic') && /All About The Adda/.test(q('.home .mnemonic').textContent) && /Always/.test(q('.home .mnemonic').textContent), 'Home shows the brand mnemonic under the logo');
     check(A.$$('.how3').length === 0, 'Home stays quiet: no 3-step "how it works" strip');
     check(!!q('#inv') && !q('#inv').hidden, 'The header invite (QR) button is available outside a game');
     A.S.ready = true; A.showHome(); await sleep(40);
@@ -397,10 +397,29 @@
     var nc = q('.nightcard');
     check(!nc || (q('.lineup').compareDocumentPosition(nc) & 4) !== 0, 'The lineup comes before the Game Night card, so #1 is above the fold');
     check(/Start at #1/.test(txt()) && /Swap game/.test(txt()), 'The lineup explains what to do first and what Swap does');
+    var pickNames = A.picks.map(function (p) { return p.g.name; });
+    click('#moregames'); await sleep(60);
+    check(!!q('.moregrid') && A.$$('.morecard').length > 0, 'See more games opens extra games beyond the lineup');
+    var extraNames = A.$$('.morecard h2').map(function (h) { return h.textContent; });
+    check(extraNames.every(function (nm) { return pickNames.indexOf(nm) < 0; }), 'See more games skips the games already in the lineup');
+    click('#backpicks'); await sleep(60);
+    check(!!q('.lineup'), 'Back from more games returns to the lineup');
     var tipsBefore = W.localStorage.getItem('aataa.tips');
     A.tip('smoke-test', 'never shown in the test frame', 10); await sleep(60);
     check(W.localStorage.getItem('aataa.tips') === tipsBefore, 'One-time tips stay quiet inside the automated test frame');
     check(errors.length === 0, 'No script errors in the guidance screens', errors.join(' | '));
+
+    // Reaction Duel: the two players keep their physical side of the phone between duels
+    setCrowd('friends', 'young', 2); fast(true); errors.length = 0;
+    var rg = A.games.filter(function (x) { return x.id === 'reaction'; })[0];
+    A.cur = rg; rg.start(); await sleep(30);
+    click('#go'); await sleep(30);
+    var beforeTop = q('#pb').textContent, beforeBottom = q('#pa').textContent;
+    click('#pa'); await sleep(30); click('#pa'); await sleep(30);
+    click('#next'); await sleep(30); click('#go'); await sleep(30);
+    check(q('#pb').textContent === beforeTop && q('#pa').textContent === beforeBottom, 'Reaction Duel keeps each player on their own side after Next challenger');
+    check(errors.length === 0, 'No script errors in Reaction Duel rematch', errors.join(' | '));
+    fast(false); A.cur = null; A.night = null;
 
     /* 6h. premium start flow: home, sliding setup, tap-to-advance, reading the room, how-to-play */
     head('6h. Start flow polish');
@@ -502,7 +521,7 @@
 
     // Hinglish covers the screens, the game rules and text that changes while you look at it
     A.night = null; A.cur = null; A.S.ready = false; A.setLang('hi'); A.showHome(); await sleep(60);
-    check(/Kamra shaant hai\?/.test(txt()) && /Koi sign-up nahi/.test(txt()), 'Home speaks Hinglish when it is switched on');
+    check(/Bore ho gaye\?/.test(txt()) && /Koi sign-up nahi/.test(txt()), 'Home speaks Hinglish when it is switched on');
     var probe = D.createElement('p'); probe.id = 'hiprobe'; probe.textContent = "What has hands but can't clap?"; D.body.appendChild(probe); await sleep(40);
     check(/Kiske haath hain/.test(probe.textContent), 'A riddle that appears on screen is translated', probe.textContent);
     probe.textContent = 'Time’s up!'; await sleep(40);
@@ -525,7 +544,7 @@
     check(ruleMiss.length === 0, 'Every game explains its 3 rules in Hinglish', ruleMiss.join(', '));
     check(tagMiss.length === 0, 'Every game has a Hinglish tagline', tagMiss.join(', '));
     A.setLang('en'); A.showHome(); await sleep(60);
-    check(/Silent room\?/.test(txt()) && !/Kamra shaant/.test(txt()), 'Switching back gives English again');
+    check(/Bored\?/.test(txt()) && !/Bore ho gaye/.test(txt()), 'Switching back gives English again');
     A.S.ready = true;
 
     // a friend heads home: scores and names stay in step, minimums are respected

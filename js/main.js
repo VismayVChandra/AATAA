@@ -55,13 +55,13 @@
         return '<span class="fl" style="--x:' + f[1] + ';--y:' + f[2] + ';--s:' + f[3] + 'px;--d:' + f[4] + 's;--dl:' + f[5] + 's">' + f[0] + '</span>';
       }).join('') + '</div>' +
       '<h1 class="logo xl" aria-label="AATAA"><span>A</span><span>A</span><span class="tbl">T</span><span>A</span><span>A</span></h1>' +
-      '<p class="mnemonic">All About Friends, <b>Aataa Always</b></p>' +
-      '<p class="tagline">Silent room? <b>AATAA shuru.</b></p>' +
-      '<p class="sub">Bored and don’t know what to do? We’ll pick the games and run them from one phone.</p>' +
-      (S.ready ? A.champBanner() : '') + A.progPill() +
+      '<p class="mnemonic">All About The <b>Adda</b>, Always</p>' +
+      '<p class="tagline">Bored? Don’t know what to do? <b>AATAA shuru.</b></p>' +
+      '<p class="sub">We’ll pick the games and run them from one phone.</p>' +
       '<button class="btn primary big glow" id="start" style="max-width:340px"><span>AATAA shuru!</span><i class="arr" aria-hidden="true">→</i></button>' +
-      (saved ? '<button class="btn ghost" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
-      (S.ready ? '<button class="btn ghost" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
+      (saved ? '<button class="btn ghost slim" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
+      (S.ready ? '<button class="btn ghost slim" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
+      (S.ready ? A.champBanner() : '') + A.progPill() +
       '<p class="trust"><span>' + A.games.length + ' games</span><i></i><span>No sign-up</span><i></i><span>Works offline</span>' +
       (A.streak() >= 2 ? '<i></i><span class="hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</p>' +
       '<p class="homelinks" id="homelinks"' + (installEvt ? '' : ' hidden') + '><button class="link" id="install">⬇ Install the app</button></p>' +
@@ -278,6 +278,34 @@
     return '<span class="favbtn' + (on ? ' on' : '') + '" role="button" aria-label="Favourite" data-fav="' + id + '">' + (on ? '♥' : '♡') + '</span>';
   }
 
+  /* "See more games": extra compatible games beyond the 3-game lineup */
+  A.showMoreGames = function (back) {
+    A.cur = null;
+    var extras = A.moreGames ? A.moreGames() : [];
+    var grid = extras.length ? '<div class="moregrid">' + extras.map(function (x) {
+      var g = x.g, ac = A.accentFor(g.id);
+      return '<div class="morecard" style="--a1:' + ac[0] + ';--a2:' + ac[1] + '">' +
+        '<div class="row"><div class="gem sm">' + g.emoji + '</div><div><h2>' + A.esc(g.name) + '</h2>' +
+        '<p class="mute small">' + A.esc(A.gameTagline(g)) + '</p></div></div>' +
+        '<p class="why">' + A.esc(x.role.note) + '</p>' +
+        '<div class="pickbtns"><button class="btn primary" data-play="' + g.id + '">Let’s play</button></div></div>';
+    }).join('') + '</div>' : '<p class="mute">No more games fit this crowd right now. Try changing the crowd or time.</p>';
+    function goBack() { if (back) back(); else A.showPicks(); }
+    A.render(
+      '<div class="introhero" style="align-items:flex-start;text-align:left"><p class="eyebrow">More games</p>' +
+      '<h1>More for <span class="grad">your crowd</span></h1>' +
+      '<p class="mute">Fresh picks that fit this crowd, beyond your 3-game lineup.</p></div>' +
+      grid +
+      '<div class="stack"><button class="btn ghost" id="backpicks">← Back to lineup</button></div>',
+      {
+        '#backpicks': goBack,
+        '[data-play]': function (e, el) { A.intro(A.games.filter(function (g) { return g.id === el.dataset.play; })[0]); }
+      },
+      { back: goBack, title: 'More games', mode: 'app' }
+    );
+    A.progCalm();
+  };
+
   A.showPicks = function () {
     // while a Game Night is running, "back to games" means "that game is over"
     if (A.night && A.night.active && A.night.pending) return A.nightAfterGame();
@@ -324,6 +352,7 @@
       '<p class="mute"><b>Start at #1</b> and work down: warm-up, main event, wildcard. Don’t fancy one? Tap Swap.</p></div>' +
       A.champBanner() +
       '<div class="lineup">' + cards + '</div>' +
+      '<button class="btn ghost big seemore" id="moregames"><span>See more games</span><i class="arr" aria-hidden="true">→</i></button>' +
       (nightCard || daily ? '<p class="label" style="margin:6px 0 -4px">Or try something different</p>' : '') +
       nightCard +
       daily +
@@ -331,7 +360,7 @@
       (S.who === 'strangers' || S.who === 'kids' ? '' : '<button class="btn ghost" id="personal">✍️ Add inside jokes' + (personalCount ? ' · ' + personalCount + ' added' : '') + '</button>') +
       (A.crewHasStats() ? '<button class="btn ghost" id="crew">🏆 Our crew’s hall of fame</button>' : '') +
       '<button class="btn ghost" id="edit">⚙️ Change the crowd</button>' +
-      '<button class="btn ghost" id="invite">📲 Invite friends to AATAA</button></div>' +
+      '<button class="btn ghost" id="invite">Invite friends to AATAA</button></div>' +
       '<details class="all"><summary>Browse all games for ' + n + ' people</summary><div class="gamegrid">' + all + '</div></details>' +
       '<p class="foot small"><button class="link" id="resetmem">♻️ Show me prompts I’ve already seen again</button></p>',
       {
@@ -350,6 +379,7 @@
           if (A.swap(+el.dataset.swap)) { A.toast('Swapped 🔄'); A.showPicks(); } else A.toast('No other game fits this crowd');
         },
         '#other': function () { A.newPicks(); },
+        '#moregames': function () { A.showMoreGames(); },
         '#edit': function () { wizard(0); },
         '#invite': function () { A.showInvite(); }
       },
@@ -369,7 +399,7 @@
       '<p class="mute">' + A.esc(A.gameTagline(g)) + '</p>' +
       '<div class="meta"><span>👥 ' + g.min + '–' + g.max + '</span><span>⏱ ~' + g.mins[0] + '–' + g.mins[1] + ' min</span>' +
       (fitsN ? '<span class="okfit">✓ Fits your ' + n + '</span>' : '') + '</div></div>' +
-      '<div class="card howto"><h3>How to play</h3><ol class="steps">' + A.gameRules(g).map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
+      '<div class="card howto"><h3>How to play</h3><ol class="steps"' + (A.lang() === 'hi' ? ' data-hi-skip' : '') + '>' + A.gameRules(g).map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="whoplay"><div class="faces2">' + faces + '</div><span>' + n + ' playing tonight</span></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
       { '#start': function () { A.cur = g; A.joinHook = null; A.leaveHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); A.crewPlay(); A.progStart(g.id); A.sessionPlayed.push(g.id); g.start();

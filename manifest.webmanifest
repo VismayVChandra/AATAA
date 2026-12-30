@@ -1,7 +1,7 @@
 {
   "name": "AATAA — party games for a bored crowd",
   "short_name": "AATAA",
-  "description": "Pass-the-phone party games for friends who know each other too well.",
+  "description": "The game your group opens when it's bored and doesn't know what to do. Pass-the-phone party games, no sign-up, works offline.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
