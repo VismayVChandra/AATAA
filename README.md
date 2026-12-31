@@ -158,5 +158,14 @@ Two independent, privacy-light counters exist:
 2. **Cloudflare Web Analytics** — the standard cookieless beacon in `index.html` (token is public by design),
    for page-level traffic. It is separate from the game-event data.
 
-Neither blocks gameplay, and the games themselves remain fully playable offline. Account-based cloud save,
-richer events, presence and the admin dashboard are planned in later waves.
+Neither blocks gameplay, and the games themselves remain fully playable offline.
+
+3. **Optional accounts & cloud backup (`js/backend/`):** guests keep the full local-first experience. Email/password
+   sign-up (confirmation can be off) creates a profile; the account screen edits display name, username, emoji avatar
+   and bio, exports all local data as JSON, and can permanently delete the account via a secured RPC. Signed-in crews
+   can back up their `aataa.*` data as one versioned bundle in `cloud_data`, with a first-login **merge / this phone /
+   cloud** choice, change-based sync, reconnect retry and a last-sync timestamp. All user tables use strict RLS
+   (`user_id = auth.uid()`); analytics tables are insert-only from the browser and readable only by the
+   `admin_users` allowlist. Schema and policies live in `supabase/migrations/002_*.sql`.
+
+Richer analytics events, realtime presence and the protected `/admin` dashboard are planned in later waves.

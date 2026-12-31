@@ -11,12 +11,29 @@ The project is already wired in `js/stats.js`:
 - Key: the **publishable** (`sb_publishable_…`) key, which is designed to be public in frontend code.
 - Never put the **secret / service_role** key in `js/` or commit it.
 
-## One-time setup: create the table
+## One-time setup: run the migrations in order
 
 1. Open the SQL Editor for the project:
    <https://supabase.com/dashboard/project/krcbopibdrsaaorbaghn/sql/new>
-2. Paste the contents of [`migrations/001_game_events.sql`](migrations/001_game_events.sql).
-3. Run it. It is safe to run more than once (`if not exists` / `drop policy if exists`).
+2. Run [`migrations/001_game_events.sql`](migrations/001_game_events.sql) (anonymous game counts).
+3. Run [`migrations/002_accounts_analytics_admin.sql`](migrations/002_accounts_analytics_admin.sql)
+   (profiles, cloud save, analytics v2, game sessions, achievements, admin allowlist, account deletion).
+   Both are idempotent (`if not exists` / `drop policy if exists`), so re-running is safe.
+
+### Auth settings (Authentication → Sign In / Providers)
+
+- **Email:** enabled. For the smoothest party-app testing, turn **Confirm email** OFF
+  (the current project setting is off). The UI still handles the confirmation-required state.
+- **Google:** optional, later. It needs a Google Cloud OAuth client; email/password ships first.
+- The admin allowlist is seeded with `vismay527@gmail.com` inside migration 002.
+  To add another admin later: `insert into public.admin_users(email) values ('them@example.com');`
+
+### What the app uses
+
+- `js/backend/sb.js` — tiny dependency-free Auth + PostgREST client (publishable key only).
+- `js/backend/auth.js` — session, account screen, profile, data export, account deletion.
+- `js/backend/sync.js` — cloud backup bundle (`cloud_data` row `key='bundle'`), first-login merge, offline-safe.
+- The service-role/secret key is **never** used by the frontend and must never be committed.
 
 ## Verify it works
 

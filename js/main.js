@@ -64,6 +64,7 @@
       (S.ready ? A.champBanner() : '') + A.progPill() +
       '<p class="trust"><span>' + A.games.length + ' games</span><i></i><span>No sign-up</span><i></i><span>Works offline</span>' +
       (A.streak() >= 2 ? '<i></i><span class="hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</p>' +
+      '<p class="homelinks"><button class="link" id="account"><span data-acct-icon>' + (A.auth ? A.auth.icon() : '👤') + '</span> <span data-acct-label>' + (A.auth ? A.auth.label() : 'Account & backup') + '</span></button></p>' +
       '<p class="homelinks" id="homelinks"' + (installEvt ? '' : ' hidden') + '><button class="link" id="install">⬇ Install the app</button></p>' +
       '<div class="ticker"><div class="track">' + names + names + '</div></div></div>',
       {
@@ -71,6 +72,7 @@
         '#resume': function () { A.nightResume(); },
         '#lvlpill': function () { A.showCrew(); },
         '#again': function () { A.syncPlayers(); finish(); },
+        '#account': function () { if (A.showAccount) A.showAccount(); },
         '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; var hl = A.$('#homelinks'); if (hl) hl.hidden = true; } }
       },
       { back: null, mode: 'home', title: 'AATAA' }

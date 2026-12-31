@@ -1111,6 +1111,57 @@
       window.localStorage.removeItem('aataa.statq');
     }
 
+    /* 14. Optional accounts: guest account screen, validation, signup fields, export */
+    head('14. Accounts & profiles');
+    check(!!A.sb && !!A.auth, 'Backend client and auth module are loaded');
+    check(typeof A.auth.exportObject === 'function' && typeof A.showAccount === 'function', 'Auth exposes export and the account screen');
+    var ex = A.auth.exportObject();
+    check(ex && ex.app === 'AATAA' && ex.data && typeof ex.data === 'object', 'Export bundles local AATAA data as JSON');
+    A.showAccount(); await sleep(50);
+    check(!!q('#authform') && !!q('#au-email') && !!q('#au-pass') && !!q('#authguest'),
+      'Guest account screen shows email, password and continue-as-guest');
+    click('#authgo'); await sleep(20);
+    check(!q('#autherr').hidden && /valid email/i.test(q('#autherr').textContent), 'An empty/invalid email is caught before any request');
+    q('#au-email').value = 'friend@example.com'; q('#au-pass').value = '123';
+    click('#authgo'); await sleep(20);
+    check(!q('#autherr').hidden && /6 characters/i.test(q('#autherr').textContent), 'A short password is caught before any request');
+    click('#tabsignup'); await sleep(40);
+    check(!!q('#au-name') && /Create account/.test(q('#authgo').textContent), 'The signup tab adds an optional display name');
+    check(errors.length === 0, 'No script errors in the account screens', errors.join(' | '));
+    click('#authguest'); await sleep(40);
+    check(!!q('.home') && !!q('#account'), 'Continue as guest returns home with the account entry');
+
+    /* 14b. Cloud sync merge rules + first backup upload (network mocked) */
+    check(!!A.cloud && !!A.cloud._pure, 'Cloud sync module is loaded');
+    var merged = A.cloud._pure.mergeBundles(
+      { 'aataa.favs': ['a', 'b'], 'aataa.stats': { plays: 3, days: ['d1'] }, 'aataa.prefs': { sound: false, count: 5 } },
+      { 'aataa.favs': ['b', 'c'], 'aataa.stats': { plays: 7, days: ['d2'] }, 'aataa.prefs': { sound: true, count: 8 } }
+    );
+    check(merged['aataa.favs'].length === 3 && merged['aataa.stats'].plays === 7 && merged['aataa.stats'].days.length === 2,
+      'Cloud merge unions arrays and takes the larger counter', JSON.stringify(merged));
+    check(merged['aataa.prefs'].sound === false && merged['aataa.prefs'].count === 8,
+      'Cloud merge keeps this-phone settings and maxes numeric setup values');
+
+    var favOrig = W.localStorage.getItem('aataa.favs'), metaOrig = W.localStorage.getItem('aataa.cloudmeta');
+    W.localStorage.setItem('aataa.favs', JSON.stringify(['reaction']));
+    W.localStorage.removeItem('aataa.cloudmeta');
+    var realUser = A.auth.user, realSelect = A.sb.select, realUpsert = A.sb.upsertOn, realDialog = A.dialog;
+    var upserted = null;
+    A.auth.user = { id: 'test-user' };
+    A.sb.select = function () { return Promise.resolve([]); };
+    A.sb.upsertOn = function (table, row, cols) { upserted = { table: table, row: row, cols: cols }; return Promise.resolve([{ updated_at: '2027-01-01T00:00:00Z' }]); };
+    A.dialog = function () {};
+    await A.cloud.syncNow(true); await sleep(60);
+    check(!!upserted && upserted.table === 'cloud_data' && upserted.cols === 'user_id,key' &&
+      upserted.row.key === 'bundle' && upserted.row.user_id === 'test-user' &&
+      upserted.row.payload.keys['aataa.favs'].indexOf('reaction') >= 0,
+      'First backup uploads the local bundle to cloud_data');
+    var metaAfter = JSON.parse(W.localStorage.getItem('aataa.cloudmeta') || '{}');
+    check(!!metaAfter.lastSync && !!metaAfter.cloudAt, 'A successful sync records timestamp metadata');
+    A.auth.user = realUser; A.sb.select = realSelect; A.sb.upsertOn = realUpsert; A.dialog = realDialog;
+    if (favOrig == null) W.localStorage.removeItem('aataa.favs'); else W.localStorage.setItem('aataa.favs', favOrig);
+    if (metaOrig == null) W.localStorage.removeItem('aataa.cloudmeta'); else W.localStorage.setItem('aataa.cloudmeta', metaOrig);
+
     check(errors.length === 0, 'No script errors anywhere in the run', errors.join(' | '));
   }
 })();
