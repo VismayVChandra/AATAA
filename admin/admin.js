@@ -57,7 +57,7 @@
 
   function loadAll() {
     sb.rpc('presence_prune').catch(function () {});
-    loadOverview(); loadPresence(); loadGames(); loadDaily(); loadEvents(); loadFeed();
+    loadOverview(); loadPresence(); loadGames(); loadDaily(); loadEngagement(); loadEvents(); loadFeed();
   }
 
   function loadOverview() {
@@ -123,6 +123,41 @@
   function rangeUntil(days) {
     if (days === '2') { var t = new Date(); t.setHours(0, 0, 0, 0); return t.toISOString(); }
     return null;
+  }
+
+  function loadEngagement() {
+    var since = new Date(Date.now() - 30 * 86400000).toISOString();
+    sb.select('analytics_events', {
+      select: 'occurred_at,session_id,anon_id,user_id',
+      occurred_at: 'gte.' + since, limit: 20000
+    }).then(function (rows) {
+      rows = rows || [];
+      var today = new Date().toISOString().slice(0, 10);
+      var t7 = Date.now() - 7 * 86400000;
+      var visitors = {}, days = {}, sessions = {};
+      var dau = {}, wau = {}, mau = {};
+      rows.forEach(function (r) {
+        var v = r.user_id || r.anon_id || r.session_id;
+        var day = String(r.occurred_at).slice(0, 10);
+        visitors[v] = 1; sessions[r.session_id] = 1;
+        days[v] = days[v] || {}; days[v][day] = 1;
+        mau[v] = 1;
+        if (new Date(r.occurred_at).getTime() >= t7) wau[v] = 1;
+        if (day === today) dau[v] = 1;
+      });
+      var nV = Object.keys(visitors).length, nS = Object.keys(sessions).length;
+      var returning = Object.keys(days).filter(function (v) { return Object.keys(days[v]).length >= 2; }).length;
+      var cells = [
+        [Object.keys(dau).length, 'DAU · today'],
+        [Object.keys(wau).length, 'WAU · 7 days'],
+        [Object.keys(mau).length, 'MAU · 30 days'],
+        [nV ? (nS / nV).toFixed(1) : '0', 'Sessions / visitor'],
+        [nV ? Math.round(100 * returning / nV) + '%' : '—', 'Returning visitors']
+      ];
+      $('#engagement').innerHTML = cells.map(function (c) {
+        return '<div class="engcell"><b>' + esc(c[0]) + '</b><small>' + esc(c[1]) + '</small></div>';
+      }).join('');
+    }).catch(function () { $('#engagement').innerHTML = '<span class="mute">Engagement needs migration 002 analytics access.</span>'; });
   }
 
   function loadEvents() {

@@ -17,6 +17,16 @@
   }
   function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
+  // Presentation copy mirrors the achievement rows seeded in migration 002.
+  var ACH = [
+    { code: 'first_game', icon: '🎮', name: 'First Game', desc: 'Play your first game on AATAA.' },
+    { code: 'party_starter', icon: '🎉', name: 'Party Starter', desc: 'Complete five games with the crew.' },
+    { code: 'explorer', icon: '🧭', name: 'Explorer', desc: 'Try five different games.' },
+    { code: 'regular', icon: '📅', name: 'Regular', desc: 'Play on multiple days.' },
+    { code: 'marathon', icon: '⏱️', name: 'Marathon', desc: 'Reach 60 cumulative minutes.' },
+    { code: 'social_star', icon: '🌟', name: 'Social Star', desc: 'Play several group sessions.' }
+  ];
+
   A.showDashboard = function () {
     var uid = A.auth && A.auth.user && A.auth.user.id;
     A.render(
@@ -24,6 +34,7 @@
         '<div class="dashhead"><p class="eyebrow">Your dashboard</p><h1>Your <span class="grad">game night</span> in numbers</h1>' +
         '<p class="mute">Only you can see this. It combines this phone’s stats with games played while signed in.</p></div>' +
         '<div class="dashcards" id="dashcards"><div class="card dashloading">Loading your stats…</div></div>' +
+        '<div class="card dashblock"><p class="label">Achievements</p><div class="achgrid" id="dashach"></div></div>' +
         '<div class="card dashblock"><p class="label">Last 14 days</p><div class="dashbars" id="dashbars"></div></div>' +
         '<div class="card dashblock"><p class="label">Most played</p><div id="dashgames"></div></div>' +
         '<div class="card dashblock"><p class="label">Recent activity</p><div id="dashrecent"></div></div>' +
@@ -80,10 +91,26 @@
       }).join('') : '<p class="mute small">No signed-in games yet. Your next AATAA night starts the story.</p>';
     }
 
+    function renderAch(earned) {
+      earned = earned || {};
+      var el = A.$('#dashach');
+      if (!el) return;
+      el.innerHTML = ACH.map(function (a) {
+        var on = !!earned[a.code];
+        return '<div class="ach' + (on ? ' on' : '') + '" title="' + A.esc(a.desc) + '">' +
+          '<span class="ach-i">' + (on ? a.icon : '🔒') + '</span><b>' + A.esc(a.name) + '</b><small>' + A.esc(a.desc) + '</small></div>';
+      }).join('');
+    }
+    renderAch({});
+
     if (!uid || !A.sb) { renderRows([]); return; }
     A.sb.select('game_sessions', {
       user_id: 'eq.' + uid, select: 'game_id,status,active_ms,duration_ms,participants,started_at',
       order: 'started_at.desc', limit: 500
     }).then(renderRows).catch(function () { renderRows([]); });
+    // server evaluates awards from real sessions; safe to call repeatedly
+    A.sb.rpc('check_achievements').then(function (rows) {
+      var earned = {}; (rows || []).forEach(function (r) { earned[r.code] = 1; }); renderAch(earned);
+    }).catch(function () {});
   };
 })();

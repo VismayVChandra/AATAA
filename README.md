@@ -149,7 +149,7 @@ Create `js/games/yourgame.js`, `A.games.push({ id, name, emoji, tagline, min, ma
 
 ## Analytics & privacy
 
-Two independent, privacy-light counters exist:
+Several privacy-light, optional systems exist, and none of them blocks gameplay:
 
 1. **Supabase game events (`js/stats.js`)** — anonymous rows saying which game was opened / started / ended,
    the language, seconds played and whether the run reached a results screen. No visitor, account or device id,
@@ -157,8 +157,6 @@ Two independent, privacy-light counters exist:
    The table is insert-only for browsers (RLS); setup and the schema are in [`supabase/SETUP.md`](supabase/SETUP.md).
 2. **Cloudflare Web Analytics** — the standard cookieless beacon in `index.html` (token is public by design),
    for page-level traffic. It is separate from the game-event data.
-
-Neither blocks gameplay, and the games themselves remain fully playable offline.
 
 3. **Optional accounts & cloud backup (`js/backend/`):** guests keep the full local-first experience. Email/password
    sign-up (confirmation can be off) creates a profile; the account screen edits display name, username, emoji avatar
@@ -168,4 +166,13 @@ Neither blocks gameplay, and the games themselves remain fully playable offline.
    (`user_id = auth.uid()`); analytics tables are insert-only from the browser and readable only by the
    `admin_users` allowlist. Schema and policies live in `supabase/migrations/002_*.sql`.
 
-Richer analytics events, realtime presence and the protected `/admin` dashboard are planned in later waves.
+4. **Analytics v2, presence and the admin dashboard (`js/backend/analytics.js`, `presence.js`, `dashboard.js`, `admin/`):**
+   a full event taxonomy (visitor/session, page views, language, auth, game opened/started/paused/resumed/completed/
+   abandoned/restarted/exited, invite created/shared, player joined/left, group sessions) is queued offline and sent to
+   `analytics_events` + `game_sessions` with active-vs-paused time and the real participant count. Presence uses
+   per-tab heartbeat rows (`presence_sessions`) with a shared visitor id, 90-second expiry and reconnect/visibility
+   handling. Signed-in players get a personal **Dashboard** (games, time, favourite, 14-day chart, recent activity,
+   server-validated achievements via `check_achievements()`). Operators get a protected **`/admin/`** page with KPIs,
+   live visitors/games, game performance, DAU/WAU/MAU/returning engagement, a filterable event report with CSV export
+   and a live feed. Every admin read is RLS-gated by the `admin_users` allowlist; the admin page contains no secrets.
+   Schema, RLS, views and RPCs are in `supabase/migrations/002_*.sql` and `003_*.sql`.

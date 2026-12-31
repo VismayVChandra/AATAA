@@ -672,7 +672,13 @@ button:focus:not(:focus-visible){outline:none}
 .dashn{font-weight:800;color:var(--teal);font-size:14px}
 .dashwhen{color:var(--mute);font-size:11.5px;font-weight:700;white-space:nowrap}
 .dashloading{color:var(--mute);font-weight:600}
-@media(min-width:560px){.dashcards{grid-template-columns:repeat(3,1fr)}.dashcard:last-child{grid-column:auto}}
+.achgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.ach{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:17px;border:1px solid var(--line);background:rgba(255,255,255,.04);opacity:.62;filter:grayscale(.5)}
+.ach .ach-i{font-size:22px;line-height:1}
+.ach b{font-size:13px}
+.ach small{color:var(--mute);font-size:10.5px;line-height:1.35}
+.ach.on{opacity:1;filter:none;border-color:transparent;background:linear-gradient(135deg,rgba(255,210,63,.18),rgba(255,154,60,.1));box-shadow:inset 0 0 0 1.5px rgba(255,210,63,.4)}
+@media(min-width:560px){.dashcards{grid-template-columns:repeat(3,1fr)}.dashcard:last-child{grid-column:auto}.achgrid{grid-template-columns:repeat(3,1fr)}}
 
 /* how to play */
 .bigav.gem2{position:relative}
