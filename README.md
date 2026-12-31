@@ -7,7 +7,7 @@ Hindi for flour, and "comes" — as in *bore aata hai? AATAA shuru.*) *Adda* is 
 A pass-the-phone game hub. Tell it how many people, the age group, the vibe and the time you have,
 and it recommends three games in order: **warm-up → main event → wildcard**.
 
-- 100% static: plain HTML/CSS/JS. **No backend, no database, no API keys, no AI at runtime.**
+- 100% static: plain HTML/CSS/JS. **Games need no backend, API keys or AI.** Optional anonymous game counts go to Supabase (see [`supabase/SETUP.md`](supabase/SETUP.md)); the site also includes the privacy-friendly Cloudflare Web Analytics beacon.
 - Works **offline** after the first visit and can be **installed** to the home screen (PWA).
 - Content (prompts, riddles, words) lives in `data/*.js`. Edit those files to add more.
 
@@ -146,3 +146,17 @@ Would-you-rather items are `[optionA, optionB, minAge, audiences, deep]`.
 Create `js/games/yourgame.js`, `A.games.push({ id, name, emoji, tagline, min, max, mins, tags, energy, rules, start })`
 (copy `wyr.js` as a template), add `<script>` tags in `index.html`, and add the file to `sw.js`.
 `energy` 1 = warm-up, 2 = main event, 3 = wildcard.
+
+## Analytics & privacy
+
+Two independent, privacy-light counters exist:
+
+1. **Supabase game events (`js/stats.js`)** — anonymous rows saying which game was opened / started / ended,
+   the language, seconds played and whether the run reached a results screen. No visitor, account or device id,
+   no names, no prompts. Events queue offline (`aataa.statq`) and retry with the same UUID so retries never double-count.
+   The table is insert-only for browsers (RLS); setup and the schema are in [`supabase/SETUP.md`](supabase/SETUP.md).
+2. **Cloudflare Web Analytics** — the standard cookieless beacon in `index.html` (token is public by design),
+   for page-level traffic. It is separate from the game-event data.
+
+Neither blocks gameplay, and the games themselves remain fully playable offline. Account-based cloud save,
+richer events, presence and the admin dashboard are planned in later waves.

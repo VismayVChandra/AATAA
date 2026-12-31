@@ -391,6 +391,7 @@
 
   /* ---------------- how to play ---------------- */
   A.intro = function (g) {
+    if (A.stats) A.stats.opened(g.id);
     A.cur = null;
     var n = S.players.length, fitsN = n >= g.min && n <= g.max;
     var faces = S.players.slice(0, 8).map(function (p) { return '<i title="' + A.esc(p.name) + '">' + p.emoji + '</i>'; }).join('') + (n > 8 ? '<em>+' + (n - 8) + '</em>' : '');
@@ -402,7 +403,7 @@
       '<div class="card howto"><h3>How to play</h3><ol class="steps"' + (A.lang() === 'hi' ? ' data-hi-skip' : '') + '>' + A.gameRules(g).map(function (r) { return '<li><span>' + r + '</span></li>'; }).join('') + '</ol></div>' +
       '<div class="whoplay"><div class="faces2">' + faces + '</div><span>' + n + ' playing tonight</span></div>' +
       '<div class="cta"><button class="btn primary big glow" id="start">Start game</button></div>',
-      { '#start': function () { A.cur = g; A.joinHook = null; A.leaveHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); A.crewPlay(); A.progStart(g.id); A.sessionPlayed.push(g.id); g.start();
+      { '#start': function () { A.cur = g; A.joinHook = null; A.leaveHook = null; if (A.night && A.night.active) A.night.pending = true; A.jingle(); A.recordPlay(); if (A.stats) A.stats.started(g.id); A.crewPlay(); A.progStart(g.id); A.sessionPlayed.push(g.id); g.start();
           A.tip('pause', 'Tap ⏸ at the top any time to pause the timers or re-read the rules.', 1800); } },
       { back: function () { if (A.night && A.night.active) A.nightHub(); else A.showPicks(); }, title: 'How to play', accentId: g.id, mode: 'app' }
     );

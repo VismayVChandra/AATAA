@@ -501,6 +501,7 @@
     b.hidden = !back;
     b.onclick = back || null;
     var ingame = !!A.cur;
+    if (!ingame && A.stats) A.stats.ended(false);     // left the game without a results screen
     A.$('#title').textContent = opts.title || (ingame ? A.cur.name : 'AATAA');
     document.body.dataset.theme = opts.theme || '';
     document.body.dataset.mode = opts.mode || (ingame ? 'game' : 'app');
@@ -878,6 +879,7 @@
 
   // end-of-game leaderboard, with funny group-chat-worthy titles and a share card
   A.results = function (o) {
+    if (!o.quiet && A.cur && A.stats) A.stats.ended(true);   // reached a real results screen = completed
     var rows = A.S.players.map(function (p, i) { return { p: p, s: o.scores[i] }; }).sort(function (a, b) { return b.s - a.s; });
     var medals = ['🥇', '🥈', '🥉'];
     var inNight = !!(A.night && A.night.active && !o.noNight);
@@ -949,7 +951,7 @@
             A.fit(o.scores); A.results(Object.assign({}, o, { quiet: true }));
           });
         },
-        '#again': function (e, el) { if (A.progEvent) A.progEvent('again'); if (o.again) o.again(e, el); },
+        '#again': function (e, el) { if (A.cur && A.stats) A.stats.started(A.cur.id); if (A.progEvent) A.progEvent('again'); if (o.again) o.again(e, el); },
         '#nextup': function () { if (A.intro && nextG) A.intro(nextG); },
         '#moregames': function () { A.showMoreGames(function () { A.results(Object.assign({}, o, { quiet: true })); }); },
         '#nightres': function () {

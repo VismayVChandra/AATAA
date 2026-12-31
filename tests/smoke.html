@@ -1052,6 +1052,65 @@
     check(errors.length === 0, 'No script errors in a 5-player chain', errors.join(' | '));
     A.now = realNow; A.cleanup(); A.cur = null;
 
+    /* 13. Anonymous Supabase game stats. The in-app copy is iframe-guarded so smoke
+       runs never count as real visitors; load the real stats.js in THIS top window
+       (same origin → same localStorage) with a tiny AATAA stub. */
+    head('13. Anonymous game stats');
+    if (!window.AATAA) window.AATAA = { lang: function () { return 'en'; }, paused: false };
+    var statsLoaded = await new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = '../js/stats.js';
+      s.onload = function () { resolve(true); };
+      s.onerror = function () { resolve(false); };
+      document.body.appendChild(s);
+    });
+    var TA = window.AATAA;
+    check(statsLoaded && !!TA.stats && ['opened', 'started', 'ended'].every(function (k) { return typeof TA.stats[k] === 'function'; }),
+      'The real stats.js loads in a top-level window with opened/started/ended');
+    if (TA.stats) {
+      var cfg = TA.statsConfig, oldUrl = cfg.url, oldKey = cfg.key, oldFetch = window.fetch;
+      cfg.url = 'https://stats.test'; cfg.key = 'publishable-test';
+      window.localStorage.removeItem('aataa.statq');
+      var sent = [];
+      window.fetch = function (u, o) {
+        sent.push({ url: String(u), body: o && o.body ? JSON.parse(o.body) : null });
+        return Promise.resolve({ ok: true, status: 201 });
+      };
+      TA.stats.opened('reaction');
+      TA.stats.started('reaction');
+      await sleep(30);
+      TA.stats.ended(true);
+      await sleep(220);
+      var bodies = sent.map(function (s) { return s.body; }).filter(Boolean);
+      check(bodies.length === 3 && bodies[0].event === 'opened' && bodies[1].event === 'started' && bodies[2].event === 'ended',
+        'A full play sends opened → started → ended in order', bodies.map(function (b) { return b.event; }).join(','));
+      var endedRow = bodies.filter(function (b) { return b.event === 'ended'; })[0] || {};
+      check(endedRow.game === 'reaction' && endedRow.completed === true && typeof endedRow.seconds === 'number' &&
+        endedRow.seconds >= 0 && endedRow.seconds <= 14400 && /^(en|hi)$/.test(endedRow.lang) &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/.test(endedRow.id),
+        'Ended row carries game, completion, seconds, language and a UUID', JSON.stringify(endedRow));
+      check(sent.length === 3 && sent.every(function (s) { return /\/rest\/v1\/game_events$/.test(s.url); }),
+        'Events post to the Supabase game_events endpoint');
+      check(TA.stats._queue().length === 0, 'Successfully sent events leave the offline queue');
+
+      // offline / server error: rows stay queued for a later retry
+      window.fetch = function () { return Promise.reject(new Error('network down')); };
+      TA.stats.started('bomb');
+      await sleep(30);
+      TA.stats.ended(false);
+      await sleep(120);
+      var q2 = TA.stats._queue();
+      check(q2.length === 2 && q2.every(function (r) { return r.game === 'bomb'; }) &&
+        q2[0].event === 'started' && q2[1].event === 'ended' && q2[1].completed === false,
+        'Failed stats stay queued offline with their payload', q2.length + ' rows');
+      check(TA.stats._active() === false, 'Ending a session clears the active play timer');
+
+      // restore the real config, fetch and storage
+      window.fetch = oldFetch;
+      cfg.url = oldUrl; cfg.key = oldKey;
+      window.localStorage.removeItem('aataa.statq');
+    }
+
     check(errors.length === 0, 'No script errors anywhere in the run', errors.join(' | '));
   }
 })();
