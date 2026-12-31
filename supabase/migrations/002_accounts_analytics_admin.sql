@@ -24,6 +24,10 @@ insert into public.admin_users (email)
 values ('vismay527@gmail.com')
 on conflict (email) do nothing;
 
+-- No client role may read the allowlist directly. is_admin() is SECURITY DEFINER
+-- and still works; the table owner / SQL editor retain access.
+alter table public.admin_users enable row level security;
+
 -- SECURITY DEFINER so the RLS policies below can call it without recursive RLS
 -- on admin_users. It only answers "is the current JWT email on the allowlist?".
 create or replace function public.is_admin()
@@ -316,6 +320,23 @@ $$;
 
 revoke all on function public.delete_my_account() from public;
 grant execute on function public.delete_my_account() to authenticated;
+
+-- ============================================================================
+-- 7b. Explicit table privileges.
+--     This Supabase project does not auto-grant new public tables to the client
+--     roles, so grants are stated here. RLS policies still restrict ROW access.
+-- ============================================================================
+-- profiles: anyone may read public profile cards; only the owner writes theirs
+grant select on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+-- cloud save: fully row-scoped by RLS to auth.uid()
+grant select, insert, update, delete on public.cloud_data to authenticated;
+-- achievements: definitions are public; earned rows are owner-scoped
+grant select on public.achievements to anon, authenticated;
+grant select, insert on public.user_achievements to authenticated;
+-- analytics_events / game_sessions grants are declared next to their tables
+-- (insert for visitors; select only matters for the admin RLS policy).
+-- admin_users intentionally has NO grant to anon/authenticated.
 
 -- ============================================================================
 -- 8. Admin reporting views (read only through is_admin via RLS on base tables;
