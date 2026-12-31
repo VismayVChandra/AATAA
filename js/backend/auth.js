@@ -137,8 +137,15 @@
         ? A.sb.auth.login(email, pass)
         : A.sb.auth.signup(email, pass, { display_name: name || email.split('@')[0], avatar_emoji: '🎮' });
       action.then(function (res) {
-        if (!res.session) { setBusy(false); authView('login', 'Account created. Check your email to confirm, then sign in.'); return; }
+        if (!res.session) {
+          setBusy(false);
+          if (!isLogin && A.analytics) A.analytics.track('user_registered', { meta: { confirmed: false } });
+          authView('login', 'Account created. Check your email to confirm, then sign in.');
+          return;
+        }
         A.auth.user = res.user || (A.sb.session() && A.sb.session().user);
+        if (A.analytics) A.analytics.track(isLogin ? 'user_logged_in' : 'user_registered', { meta: { confirmed: true } });
+        if (!isLogin && A.analytics) A.analytics.track('user_logged_in', { meta: { via: 'signup' } });
         return loadProfile().then(function () {
           emit();
           A.toast(isLogin ? 'Welcome back' : 'Account created');
@@ -175,6 +182,7 @@
           '<p class="label">Cloud backup</p>' +
           '<p class="mute small" id="syncstate">Sign in to back up your crew stats, XP, favourites and settings.</p>' +
           '<button class="btn primary" id="syncnow">Back up now</button>' +
+          '<button class="btn ghost" id="dashbtn">📊 Your gaming dashboard</button>' +
         '</div>' +
         '<div class="card authcard">' +
           '<p class="label">Your data</p>' +
@@ -190,12 +198,14 @@
       '</div>',
       {
         '#logoutbtn': function () {
+          if (A.analytics) A.analytics.track('user_logged_out');
           A.sb.auth.logout().then(function () {
             A.auth.user = null; A.auth.profile = null; emit(); A.toast('Signed out'); A.showHome();
           });
         },
         '#exportbtn': function () { A.auth.downloadData(); A.toast('Data exported'); },
         '#syncnow': function () { if (A.cloud && A.cloud.syncNow) A.cloud.syncNow(true); },
+        '#dashbtn': function () { if (A.showDashboard) A.showDashboard(); },
         '#deletebtn': function () {
           A.dialog({
             title: 'Delete account?',

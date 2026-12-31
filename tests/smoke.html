@@ -1162,6 +1162,35 @@
     if (favOrig == null) W.localStorage.removeItem('aataa.favs'); else W.localStorage.setItem('aataa.favs', favOrig);
     if (metaOrig == null) W.localStorage.removeItem('aataa.cloudmeta'); else W.localStorage.setItem('aataa.cloudmeta', metaOrig);
 
+    /* 15. Analytics v2 taxonomy, session timing rows, batched flush, dashboard */
+    head('15. Analytics v2 & dashboard');
+    check(!!A.analytics && typeof A.analytics.track === 'function', 'Analytics v2 module loaded');
+    A.analytics._reset();
+    A.stats.started('reaction'); await sleep(20);
+    check(A.analytics._active() === true, 'Starting a game opens a timed session');
+    A.stats.ended(true); await sleep(20);
+    var evs = A.analytics._queue();
+    check(evs.some(function (e) { return e.event === 'game_started' && e.game_id === 'reaction'; }), 'game_started is recorded');
+    check(evs.some(function (e) { return e.event === 'game_completed' && e.completion === 'completed'; }), 'game_completed carries completion status');
+    check(evs.some(function (e) { return e.event === 'multiplayer_session_started'; }) === (A.S.players.length >= 2), 'Multiplayer events only fire for group play');
+    var sess = A.analytics._sessions();
+    check(sess.length === 1 && sess[0].status === 'completed' && typeof sess[0].active_ms === 'number' &&
+      sess[0].participants === A.S.players.length && !!sess[0].dedupe_key,
+      'One game_sessions row with active time and the real participant count', JSON.stringify(sess[0]));
+    var inserted = [];
+    var realInsert = A.sb.insert, realUpsert = A.sb.upsertOn;
+    A.sb.insert = function (t, rows) { inserted.push({ t: t, n: rows.length }); return Promise.resolve([]); };
+    A.sb.upsertOn = function (t, row) { inserted.push({ t: t, n: 1 }); return Promise.resolve([{}]); };
+    await A.analytics.flush(true); await sleep(100);
+    check(inserted.some(function (x) { return x.t === 'analytics_events'; }) && inserted.some(function (x) { return x.t === 'game_sessions'; }),
+      'Flush batches events and upserts session rows', JSON.stringify(inserted));
+    check(A.analytics._queue().length === 0 && A.analytics._sessions().length === 0, 'Queues drain after a successful flush');
+    A.sb.insert = realInsert; A.sb.upsertOn = realUpsert;
+    A.showDashboard(); await sleep(70);
+    check(!!q('.dashwrap') && A.$$('.dashcard').length === 5 && A.$$('.dbar').length === 14,
+      'Dashboard renders five cards and a 14-day activity chart');
+    check(errors.length === 0, 'No script errors in analytics/dashboard screens', errors.join(' | '));
+
     check(errors.length === 0, 'No script errors anywhere in the run', errors.join(' | '));
   }
 })();

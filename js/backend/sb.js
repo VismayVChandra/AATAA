@@ -5,7 +5,7 @@
    Only the public publishable key lives here — NEVER the secret/service_role key. */
 (function () {
   'use strict';
-  var A = window.AATAA;
+  var A = window.AATAA || (window.AATAA = {});
   var CFG = A.backendConfig = {
     url: 'https://krcbopibdrsaaorbaghn.supabase.co',
     key: 'sb_publishable_XMQ_AJ1MuzWktlRpWWGpQA_ppfEtKOT'

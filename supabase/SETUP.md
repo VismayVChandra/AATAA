@@ -18,7 +18,25 @@ The project is already wired in `js/stats.js`:
 2. Run [`migrations/001_game_events.sql`](migrations/001_game_events.sql) (anonymous game counts).
 3. Run [`migrations/002_accounts_analytics_admin.sql`](migrations/002_accounts_analytics_admin.sql)
    (profiles, cloud save, analytics v2, game sessions, achievements, admin allowlist, account deletion).
-   Both are idempotent (`if not exists` / `drop policy if exists`), so re-running is safe.
+4. Run [`migrations/003_presence_dashboard_achievements.sql`](migrations/003_presence_dashboard_achievements.sql)
+   (live presence heartbeats, users reading their own sessions for the dashboard, server-side achievement checks).
+   All migrations are idempotent (`if not exists` / `drop policy if exists`), so re-running is safe.
+
+> **Privileges note:** this Supabase project does not auto-grant new public tables to the `anon`/`authenticated`
+> roles. The migrations therefore grant table privileges explicitly; RLS policies still restrict which rows
+> each role can reach. If you create future tables, grant them explicitly too.
+
+## Admin dashboard
+
+- URL after deploy: `https://aataa.vismaychandra.com/admin/` (the folder is `admin/index.html`).
+- The allowlist is the `admin_users` table, seeded with `vismay527@gmail.com`. The matching **Auth user must
+  exist**: either sign up once in the app with that email (email confirmation is off), or create the user under
+  **Authentication → Users → Add user**. Then sign in at `/admin/`.
+- The page itself is public static HTML, but every number is read through RLS and the `is_admin()` check; a
+  non-admin login sees only "Not authorised".
+- The dashboard shows KPIs, live visitors/games (from `presence_sessions`), game performance, a 30-day activity
+  chart, a filterable event report with CSV export, and a live event feed. Run
+  `select public.presence_prune();` (or let the dashboard call it) to remove heartbeats older than 5 minutes.
 
 ### Auth settings (Authentication → Sign In / Providers)
 

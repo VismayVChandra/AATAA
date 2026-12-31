@@ -1,9 +1,10 @@
 /* Offline support: cache everything on first visit. Bump VERSION whenever you change any file. */
-const VERSION = 'aataa-v43';
+const VERSION = 'aataa-v44';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/core.js', 'js/crew.js', 'js/qr.js', 'js/progress.js', 'js/surprise.js', 'js/recommend.js', 'js/stats.js',
-  'js/backend/sb.js', 'js/backend/auth.js', 'js/backend/sync.js', 'js/main.js',
+  'js/backend/sb.js', 'js/backend/auth.js', 'js/backend/sync.js',
+  'js/backend/analytics.js', 'js/backend/presence.js', 'js/backend/dashboard.js', 'js/main.js',
   'js/games/likely.js', 'js/games/wyr.js', 'js/games/riddles.js', 'js/games/imposter.js',
   'js/games/mystery.js', 'js/games/tod.js', 'js/games/charades.js', 'js/games/whoami.js', 'js/games/bomb.js',
   'js/games/twotruths.js', 'js/games/rank.js', 'js/games/never.js', 'js/games/reaction.js', 'js/games/forbidden.js', 'js/games/drawpass.js',

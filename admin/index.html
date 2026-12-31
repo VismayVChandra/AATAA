@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#120d26">
+<title>AATAA · Admin</title>
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="adminbody">
+
+<!-- Login -->
+<main id="loginview" class="adminlogin" hidden>
+  <form class="card adminlogincard" id="loginform">
+    <div class="adminlogo">AATAA<span>admin</span></div>
+    <h1>Admin dashboard</h1>
+    <p class="mute">Sign in with the allowlisted admin account. All data is protected by Supabase Row Level Security.</p>
+    <label class="field"><span>Email</span><input id="em" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
+    <label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required placeholder="••••••••"></label>
+    <p class="autherr" id="loginerr" role="alert" hidden></p>
+    <button class="btn primary big" type="submit" id="loginbtn">Sign in</button>
+  </form>
+</main>
+
+<!-- Not authorised -->
+<main id="deniedview" class="adminlogin" hidden>
+  <div class="card adminlogincard">
+    <div class="adminlogo">AATAA<span>admin</span></div>
+    <h1>Not authorised</h1>
+    <p class="mute">This account is not on the admin allowlist. Analytics stay private to the crew that runs AATAA.</p>
+    <button class="btn ghost" id="deniedlogout">Sign out</button>
+  </div>
+</main>
+
+<!-- Dashboard -->
+<div id="dashview" hidden>
+  <header class="admintop">
+    <div class="abrand">AATAA <span>admin</span></div>
+    <div class="atopright">
+      <label class="arange">Range
+        <select id="range">
+          <option value="1">Today</option>
+          <option value="2">Yesterday</option>
+          <option value="7" selected>Last 7 days</option>
+          <option value="30">Last 30 days</option>
+          <option value="90">Last 90 days</option>
+        </select>
+      </label>
+      <button class="btn ghost slim" id="refresh">Refresh</button>
+      <button class="btn ghost slim" id="logout">Sign out</button>
+    </div>
+  </header>
+
+  <main class="adminwrap">
+    <section class="akpis" id="kpis"></section>
+
+    <section class="agrid">
+      <div class="card apanel">
+        <div class="apanelhead"><h2>Live now</h2><span class="alive-dot" id="livedot"></span></div>
+        <div class="livegrid" id="presence"></div>
+      </div>
+      <div class="card apanel">
+        <div class="apanelhead"><h2>Daily activity</h2><small class="mute" id="dailyhint"></small></div>
+        <div class="abars" id="dailybars"></div>
+      </div>
+    </section>
+
+    <section class="card apanel">
+      <div class="apanelhead"><h2>Game performance</h2><small class="mute">All time · from completed/abandoned sessions</small></div>
+      <div class="atablewrap"><table class="atable" id="gametable">
+        <thead><tr><th>Game</th><th>Starts</th><th>Completed</th><th>Abandoned</th><th>Avg active</th><th>Completion</th><th>Avg players</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section class="card apanel">
+      <div class="apanelhead">
+        <h2>Event report</h2>
+        <div class="areportactions">
+          <small class="mute" id="eventcount"></small>
+          <button class="btn ghost slim" id="exportcsv">Export CSV</button>
+        </div>
+      </div>
+      <div class="atablewrap eventswrap"><table class="atable events" id="eventtable">
+        <thead><tr><th>Time</th><th>Event</th><th>Game</th><th>Who</th><th>Device</th><th>Players</th><th>Duration</th><th>Status</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </section>
+
+    <section class="card apanel">
+      <div class="apanelhead"><h2>Live event feed</h2><small class="mute">Auto-refreshes while this tab is open</small></div>
+      <ul class="afeed" id="feed"></ul>
+    </section>
+
+    <p class="afoot">AATAA admin · data is read through Row Level Security · <span id="adminemail"></span></p>
+  </main>
+</div>
+
+<script src="../js/backend/sb.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
