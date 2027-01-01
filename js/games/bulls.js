@@ -13,6 +13,7 @@
 
   var session = null;   // {code,token,playerId,name,emoji}
   var pollId = null, tickId = null, lastState = null, endedShown = false;
+  var histCount = 0, rivalsSig = '', lobbySig = '';
 
   A.games.push({
     id: 'bulls', name: 'Bulls & Cows', emoji: '🐂',
@@ -177,6 +178,7 @@
   /* ================= LOBBY ================= */
   function renderLobby(st) {
     stopTick();
+    lobbySig = '';
     var me = st.you || {};
     A.render(
       '<div class="bc-wrap" id="bc-root"><div id="bc-lobby">' +
@@ -220,13 +222,19 @@
   function patchLobby(st) {
     var me = st.you || {};
     var box = A.$('#bc-players');
-    if (box) box.innerHTML = (st.players || []).map(function (p) {
-      return '<div class="bc-player' + (p.id === me.id ? ' me' : '') + '">' +
-        '<span class="bc-pem">' + esc(p.emoji) + '</span>' +
-        '<span class="bc-pn">' + esc(p.name) + (p.host ? ' <span class="bc-crown" title="Host">👑</span>' : '') + (p.id === me.id ? ' <small>(you)</small>' : '') + '</span>' +
-        '<span class="bc-ready ' + (p.ready ? 'yes' : 'no') + '">' + (p.ready ? '✓ Ready' : '…') + '</span>' +
-      '</div>';
-    }).join('');
+    if (box) {
+      var sig = (st.players || []).map(function (p) { return p.id + ':' + (p.ready ? 1 : 0) + ':' + (p.host ? 1 : 0) + ':' + p.name; }).join('|');
+      if (sig !== lobbySig) {
+        lobbySig = sig;
+        box.innerHTML = (st.players || []).map(function (p) {
+          return '<div class="bc-player' + (p.id === me.id ? ' me' : '') + '">' +
+            '<span class="bc-pem">' + esc(p.emoji) + '</span>' +
+            '<span class="bc-pn">' + esc(p.name) + (p.host ? ' <span class="bc-crown" title="Host">👑</span>' : '') + (p.id === me.id ? ' <small>(you)</small>' : '') + '</span>' +
+            '<span class="bc-ready ' + (p.ready ? 'yes' : 'no') + '">' + (p.ready ? '✓ Ready' : '…') + '</span>' +
+          '</div>';
+        }).join('');
+      }
+    }
     var n = (st.players || []).length, ready = (st.players || []).filter(function (p) { return p.ready; }).length;
     var c = A.$('#bc-count'); if (c) c.textContent = n + '/8';
     A.$$('#bc-lobby-diffs .bc-diff').forEach(function (b) { b.classList.toggle('on', b.dataset.d === st.difficulty); b.disabled = !me.host; });
@@ -275,7 +283,7 @@
         '<div class="card bc-guess-card">' +
           '<div class="bc-history" id="bc-history"></div>' +
           '<div class="bc-input-row">' +
-            '<input id="bc-guess" class="bc-guess-input" maxlength="' + len + '" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + len + '-letter word">' +
+            '<input id="bc-guess" class="bc-guess-input" maxlength="' + len + '" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + new Array(len + 1).join('•') + '" aria-label="Your guess">' +
             '<button class="btn primary" id="bc-submit">Guess</button>' +
           '</div>' +
           '<p class="bc-fb" id="bc-fb"></p>' +
@@ -293,6 +301,8 @@
       inp.addEventListener('input', function () { inp.value = C.sanitizeGuess(inp.value, len).toUpperCase(); });
       inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitGuess(); });
     }
+    rivalsSig = '';
+    renderHistory(st);
     startTick(st);
     patchGame(st);
     setTimeout(function () { var g = A.$('#bc-guess'); if (g && !g.disabled) g.focus(); }, 120);
@@ -316,14 +326,20 @@
     var at = A.$('#bc-attempts');
     if (at) at.innerHTML = 'Guesses left: <b>' + Math.max(0, left) + '</b> / ' + st.maxGuesses;
     var rv = A.$('#bc-rivals');
-    if (rv) rv.innerHTML = (st.players || []).map(function (p) {
-      return '<div class="bc-rival' + (p.solved ? ' solved' : '') + (p.id === me.id ? ' me' : '') + '" title="' + esc(p.name) + '">' +
-        '<span class="bc-r-em">' + esc(p.emoji) + '</span>' +
-        '<span class="bc-r-n">' + esc(p.name.split(' ')[0]) + '</span>' +
-        '<span class="bc-r-g">' + (p.solved ? '✓' : p.guesses + '🎯') + '</span>' +
-      '</div>';
-    }).join('');
-    renderHistory(st);
+    if (rv) {
+      var sig = (st.players || []).map(function (p) { return p.id + ':' + p.guesses + ':' + (p.solved ? 1 : 0); }).join('|');
+      if (sig !== rivalsSig) {
+        rivalsSig = sig;
+        rv.innerHTML = (st.players || []).map(function (p) {
+          return '<div class="bc-rival' + (p.solved ? ' solved' : '') + (p.id === me.id ? ' me' : '') + '" title="' + esc(p.name) + '">' +
+            '<span class="bc-r-em">' + esc(p.emoji) + '</span>' +
+            '<span class="bc-r-n">' + esc(p.name.split(' ')[0]) + '</span>' +
+            '<span class="bc-r-g">' + (p.solved ? '✓' : p.guesses + '🎯') + '</span>' +
+          '</div>';
+        }).join('');
+      }
+    }
+    updateHistory(st);
     var inp = A.$('#bc-guess'), btn = A.$('#bc-submit');
     var done = me.solved || left <= 0 || st.status !== 'playing';
     if (inp) inp.disabled = !!done;
@@ -333,18 +349,28 @@
     else if (fb && left <= 0) fb.textContent = 'Out of guesses — watch the results.';
   }
 
+  function historyRowHTML(g, isNew) {
+    var letters = g.guess.split('').map(function (ch) {
+      return '<span class="bc-lt">' + esc(ch.toUpperCase()) + '</span>';
+    }).join('');
+    return '<div class="bc-row' + (isNew ? ' new' : '') + '"><div class="bc-word">' + letters + '</div>' +
+      '<div class="bc-score"><b class="b">🐂 ' + g.bulls + '</b><b class="c">🐄 ' + g.cows + '</b></div></div>';
+  }
   function renderHistory(st) {
     var h = A.$('#bc-history'); if (!h) return;
-    var gs = st.guesses || [];
+    var gs = st.guesses || []; histCount = gs.length;
     if (!gs.length) { h.innerHTML = '<p class="bc-empty">No guesses yet. Bulls = right spot, Cows = wrong spot.</p>'; return; }
-    h.innerHTML = gs.slice().reverse().map(function (g) {
-      var letters = g.guess.split('').map(function (ch, i) {
-        // colour using the server counts is not per-letter; show neutral tiles + B/C totals
-        return '<span class="bc-lt">' + esc(ch.toUpperCase()) + '</span>';
-      }).join('');
-      return '<div class="bc-row"><div class="bc-word">' + letters + '</div>' +
-        '<div class="bc-score"><b class="b">🐂 ' + g.bulls + '</b><b class="c">🐄 ' + g.cows + '</b></div></div>';
-    }).join('');
+    h.innerHTML = gs.slice().reverse().map(function (g) { return historyRowHTML(g, false); }).join('');
+  }
+  // Polls must not rebuild (and re-animate) rows that already exist: prepend only new guesses.
+  function updateHistory(st) {
+    var h = A.$('#bc-history'); if (!h) return;
+    var gs = st.guesses || [];
+    if (gs.length === histCount) return;
+    if (gs.length < histCount) { renderHistory(st); return; }
+    var empty = h.querySelector('.bc-empty'); if (empty) empty.remove();
+    for (var i = histCount; i < gs.length; i++) h.insertAdjacentHTML('afterbegin', historyRowHTML(gs[i], true));
+    histCount = gs.length;
   }
 
   function submitGuess() {
@@ -533,7 +559,7 @@
         '<div class="card bc-guess-card">' +
           '<div class="bc-history" id="bc-l-history"></div>' +
           '<div class="bc-input-row">' +
-            '<input id="bc-l-guess" class="bc-guess-input" maxlength="' + d.len + '" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + d.len + '-letter word">' +
+            '<input id="bc-l-guess" class="bc-guess-input" maxlength="' + d.len + '" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + new Array(d.len + 1).join('•') + '" aria-label="Your guess">' +
             '<button class="btn primary" id="bc-l-submit">Guess</button>' +
           '</div>' +
           '<p class="bc-fb" id="bc-l-fb"></p>' +
@@ -553,16 +579,16 @@
     setTimeout(function () { var g = A.$('#bc-l-guess'); if (g && !g.disabled) g.focus(); }, 80);
   }
 
-  function paintLocalTurn() {
+  function paintLocalTurn(justGuessed) {
     var p = curP(), d = L.diff;
     var left = d.max - p.count;
     var at = A.$('#bc-l-attempts');
     if (at) at.innerHTML = 'Guesses left: <b>' + Math.max(0, left) + '</b> / ' + d.max;
     var h = A.$('#bc-l-history');
     if (h) {
-      h.innerHTML = p.guesses.length ? p.guesses.slice().reverse().map(function (g) {
+      h.innerHTML = p.guesses.length ? p.guesses.slice().reverse().map(function (g, ri) {
         var letters = g.guess.split('').map(function (ch) { return '<span class="bc-lt">' + esc(ch.toUpperCase()) + '</span>'; }).join('');
-        return '<div class="bc-row"><div class="bc-word">' + letters + '</div>' +
+        return '<div class="bc-row' + (justGuessed && ri === 0 ? ' new' : '') + '"><div class="bc-word">' + letters + '</div>' +
           '<div class="bc-score"><b class="b">🐂 ' + g.bulls + '</b><b class="c">🐄 ' + g.cows + '</b></div></div>';
       }).join('') : '<p class="bc-empty">No guesses yet. Bulls = right spot, Cows = wrong spot.</p>';
     }
@@ -595,9 +621,8 @@
     p.totalBulls += r.bulls;
     if (r.bulls === d.len) { p.solved = true; p.finishMs = Date.now() - p.startedAt; }
     inp.value = '';
-    var fb = A.$('#bc-l-fb');
-    if (fb && !p.solved) { fb.className = 'bc-fb show'; fb.innerHTML = '<b>' + r.bulls + ' 🐂 · ' + r.cows + ' 🐄</b>'; }
-    paintLocalTurn();
+    // the new history row already shows the BULL/COW badges; no duplicate count line
+    paintLocalTurn(true);
   }
 
   function nextPlayer() {
