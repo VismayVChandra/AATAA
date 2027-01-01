@@ -128,6 +128,7 @@
       var c = combos[ci];
       for (var gi = 0; gi < A.games.length; gi++) {
         var g = A.games[gi];
+        if (g.online) continue;   // cross-device rooms are tested in their own section
         setCrowd(c[0], c[1], c[2]);
         if (!A.fits(g)) continue;
         var tag = g.id + ' · ' + c[0] + ' · ' + c[1] + ' · ' + c[2] + ' people';
@@ -1209,6 +1210,20 @@
     check(!!q('.dashwrap') && A.$$('.dashcard').length === 5 && A.$$('.dbar').length === 14,
       'Dashboard renders five cards and a 14-day activity chart');
     check(errors.length === 0, 'No script errors in analytics/dashboard screens', errors.join(' | '));
+
+    /* 16. Bulls & Cows online arena lobby (no room/network needed to render) */
+    head('16. Bulls & Cows Arena');
+    var bulls = A.games.filter(function (x) { return x.id === 'bulls'; })[0];
+    check(!!bulls && bulls.online === true, 'Bulls & Cows is registered as an online arena game');
+    A.cur = bulls; bulls.start(); await sleep(40);
+    check(!!q('#bc-create') && !!q('#bc-join') && !!q('#bc-name'), 'Arena home offers name, create and join');
+    click('#bc-create'); await sleep(20);
+    check(!!q('#bc-err') && q('#bc-err').hidden === false, 'Create without a name is blocked before any network call');
+    q('#bc-name').value = 'Smoke Tester';
+    click('#bc-tab-join'); await sleep(20);
+    check(q('#bc-pane-join').hidden === false && q('#bc-pane-create').hidden === true, 'Join tab reveals the room-code field');
+    check(errors.length === 0, 'No script errors in the arena lobby', errors.join(' | '));
+    A.cleanup(); A.cur = null;
 
     check(errors.length === 0, 'No script errors anywhere in the run', errors.join(' | '));
   }

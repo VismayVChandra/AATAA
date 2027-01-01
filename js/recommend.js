@@ -67,7 +67,7 @@
 
   A.recommend = function () {
     var S = A.S, vibes = S.vibes.length ? S.vibes : null;
-    var base = A.games.filter(function (g) { return allowed(g); });
+    var base = A.games.filter(function (g) { return allowed(g) && !g.online; });
     var pool = base.filter(function (g) { return A.fits(g) && g.mins[0] <= S.time; });
     if (!pool.length) pool = base.filter(A.fits);
 
@@ -106,7 +106,7 @@
   // return more games beyond the 3-ladder, for "See more games" flow
   A.moreGames = function () {
     var S = A.S, vibes = S.vibes.length ? S.vibes : null;
-    var base = A.games.filter(function (g) { return allowed(g); });
+    var base = A.games.filter(function (g) { return allowed(g) && !g.online; });
     var pool = base.filter(function (g) { return A.fits(g) && g.mins[0] <= S.time; });
     if (!pool.length) pool = base.filter(A.fits);
 

@@ -474,6 +474,7 @@
     bomb: ['#ff5468', '#ff9a3c'], charades: ['#34d399', '#2ee6c5'], whoami: ['#5b8cff', '#2ee6c5'],
     twotruths: ['#ffd23f', '#ff4d8d'], rank: ['#a855f7', '#5b8cff'], never: ['#ff9a3c', '#ff4d8d'], reaction: ['#34d399', '#ffd23f'],
     forbidden: ['#ff5468', '#ffd23f'], drawpass: ['#2ee6c5', '#a855f7'],
+    bulls: ['#ffb020', '#ff5d5d'],
     _: ['#ff4d8d', '#ff9a3c']
   };
   A.accentFor = function (id) { return A.accents[id] || A.accents._; };

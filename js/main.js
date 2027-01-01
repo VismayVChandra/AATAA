@@ -61,6 +61,7 @@
       '<button class="btn primary big glow" id="start" style="max-width:340px"><span>AATAA shuru!</span><i class="arr" aria-hidden="true">→</i></button>' +
       (saved ? '<button class="btn ghost slim" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
       (S.ready ? '<button class="btn ghost slim" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
+      '<button class="bc-entry" id="bc-arena" style="max-width:340px">🐂 <b>Bulls &amp; Cows</b><span>Online Arena · 2–8 phones</span></button>' +
       (S.ready ? A.champBanner() : '') + A.progPill() +
       '<p class="trust"><span>' + A.games.length + ' games</span><i></i><span>No sign-up</span><i></i><span>Works offline</span>' +
       (A.streak() >= 2 ? '<i></i><span class="hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</p>' +
@@ -73,6 +74,7 @@
         '#lvlpill': function () { A.showCrew(); },
         '#again': function () { A.syncPlayers(); finish(); },
         '#account': function () { if (A.showAccount) A.showAccount(); },
+        '#bc-arena': function () { var g = A.games.filter(function (x) { return x.id === 'bulls'; })[0]; if (g) g.start(); },
         '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; var hl = A.$('#homelinks'); if (hl) hl.hidden = true; } }
       },
       { back: null, mode: 'home', title: 'AATAA' }
@@ -337,7 +339,7 @@
       var ac = A.accentFor(g.id);
       return '<button class="gtile" data-play="' + g.id + '" style="--a1:' + ac[0] + ';--a2:' + ac[1] + '"><span class="gem">' + g.emoji + '</span><b>' + A.esc(g.name) + '</b>' + fav(g.id) + '</button>';
     }
-    var fits = A.games.filter(A.fits);
+    var fits = A.games.filter(function (g) { return !g.online && A.fits(g); });
     var favGames = fits.filter(function (g) { return A.isFav(g.id); });
     var all = (favGames.length ? '<p class="label" style="grid-column:1/-1;margin:4px 0 0">⭐ Your favourites</p>' + favGames.map(gtile).join('') + '<p class="label" style="grid-column:1/-1;margin:8px 0 0">All games</p>' : '') +
       fits.map(gtile).join('');
