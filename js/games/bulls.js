@@ -58,7 +58,7 @@
   var Arena = {};
 
   /* ================= HOME: create / join ================= */
-  Arena.home = function () {
+  Arena.home = function (prefillCode, prefillError) {
     stopPolling(); session = null; lastState = null; endedShown = false;
     var lastName = rememberedName(), emoji = rememberedEmoji();
     var lastCode = ''; try { lastCode = localStorage.getItem('aataa.bulls.last') || ''; } catch (e) {}
@@ -108,6 +108,13 @@
       },
       { back: function () { Local.chooseMode(); }, title: 'Bulls & Cows', mode: 'app' }
     );
+
+    // a shared ?bc= link that could not auto-join lands here with the code ready
+    if (prefillCode) {
+      var joinTab = A.$('#bc-tab-join'); if (joinTab) joinTab.click();
+      var codeInput = A.$('#bc-code'); if (codeInput) codeInput.value = prefillCode;
+      if (prefillError) { var pe = A.$('#bc-err'); if (pe) { pe.textContent = prefillError; pe.hidden = false; } }
+    }
 
     function chosenEmoji() { var on = A.$('#bc-emojis .bc-em.on'); return on ? on.dataset.e : EMOJIS[0]; }
     function chosenDiff() { var on = A.$('#bc-diffs .bc-diff.on'); return on ? on.dataset.d : 'medium'; }
@@ -185,8 +192,9 @@
         '<div class="bc-lobby-head card">' +
           '<p class="eyebrow">Private room</p>' +
           '<div class="bc-code-row"><span class="bc-code" id="bc-code-big">' + esc(st.code) + '</span>' +
-            '<button class="bc-copy" id="bc-copy" title="Copy code">⧉ Copy</button></div>' +
-          '<p class="mute small">Share the code. Friends open Bulls &amp; Cows Arena → Join with code.</p>' +
+            '<button class="bc-copy" id="bc-copy" title="Copy code">⧉ Copy code</button></div>' +
+          '<button class="btn primary bc-share" id="bc-share">🔗 Share invite link</button>' +
+          '<p class="mute small">Friends tap the link and land straight in this room — or enter code <b>' + esc(st.code) + '</b> in Join with code.</p>' +
         '</div>' +
         '<div class="card bc-card">' +
           '<div class="bc-lobby-top"><h2>Players <span id="bc-count"></span></h2>' +
@@ -205,6 +213,7 @@
       '</div></div>',
       {
         '#bc-copy': copyCode,
+        '#bc-share': shareInvite,
         '#bc-ready': toggleReady,
         '#bc-start': startGame,
         '#bc-leave': leaveRoom,
@@ -255,6 +264,73 @@
     function done() { A.toast('Code ' + code + ' copied'); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done).catch(function () { A.toast(code); });
     else A.toast(code);
+  }
+
+  // A link that opens AATAA straight into this room (code carried in ?bc=).
+  function inviteLink(code) {
+    var base = (A.siteUrl && A.siteUrl()) || (location.origin + location.pathname);
+    return base + (base.indexOf('?') >= 0 ? '&' : '?') + 'bc=' + encodeURIComponent(code);
+  }
+  function inviteCodeFromURL(search) {
+    try {
+      var s = search != null ? String(search) : location.search;
+      var qi = s.indexOf('?');
+      if (qi >= 0) s = s.slice(qi + 1);
+      var hi = s.indexOf('#');
+      if (hi >= 0) s = s.slice(0, hi);
+      var q = new URLSearchParams(s);
+      var c = (q.get('bc') || '').trim().toUpperCase();
+      return /^[A-Z0-9]{4}$/.test(c) ? c : null;
+    } catch (e) { return null; }
+  }
+  function shareInvite() {
+    if (!session) return;
+    var code = session.code, url = inviteLink(code);
+    var text = 'Join my Bulls & Cows room on AATAA! Code ' + code + ' — ';
+    if (navigator.share) {
+      navigator.share({ title: 'Bulls & Cows · room ' + code, text: text, url: url }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { A.toast('Invite link copied — send it to friends'); }).catch(function () { A.toast(url); });
+    } else {
+      A.toast(url);
+    }
+  }
+
+  // Deep link: ?bc=CODE -> join immediately with a remembered/guest identity.
+  function guestIdentity(code) {
+    var name = rememberedName(), emoji = rememberedEmoji();
+    if (!name) {
+      name = 'Player ' + Math.floor(1000 + Math.random() * 9000);
+      rememberProfile(name, emoji);
+    }
+    var existing = storedIdentity(code);
+    return existing || { name: name, emoji: emoji };
+  }
+  function openInvite(code) {
+    code = String(code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4}$/.test(code)) { Arena.home(); return; }
+    var identity = guestIdentity(code);
+    // simple joining screen so the tap gets immediate feedback
+    A.render(
+      '<div class="bc-wrap"><div class="card bc-joining"><div class="bc-logo">🐂</div>' +
+        '<h2>Joining room ' + esc(code) + '…</h2><p class="mute">Setting up your seat at the table.</p>' +
+        '<div class="spinner hit"></div></div></div>',
+      {}, { back: function () { Arena.home(); }, title: 'Bulls & Cows', mode: 'app' }
+    );
+    rpc('bc_join_room', {
+      p_code: code, p_name: identity.name, p_emoji: identity.emoji,
+      p_token: identity.token || null
+    }).then(function (r) {
+      var s = { code: r.code, token: r.token, playerId: r.playerId, name: identity.name, emoji: identity.emoji };
+      saveIdentity(s);
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+      enterRoom(r.code, s);
+      A.toast('Joined room ' + r.code + ' — tap Ready');
+    }).catch(function (e) {
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (err) {}
+      // room gone / started / full: land on the join tab with the code prefilled
+      Arena.home(code, (e && e.message) || 'Could not join that room.');
+    });
   }
   function toggleReady() {
     var next = !(lastState && lastState.you && lastState.you.ready);
@@ -671,6 +747,23 @@
   }
 
   // expose for tests / deep links
+  Arena.inviteLink = inviteLink;
+  Arena.inviteCodeFromURL = inviteCodeFromURL;
+  Arena.openInvite = openInvite;
   A.BullsArena = Arena;
   A.BullsLocal = Local;
+
+  // A friend opened a shared invite link (?bc=CODE): drop them straight into the room.
+  function bootInvite() {
+    try {
+      var code = inviteCodeFromURL();
+      if (code) openInvite(code);
+    } catch (e) { /* never let deep-link handling break boot */ }
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'complete') setTimeout(bootInvite, 350);
+    else if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('load', function () { setTimeout(bootInvite, 350); });
+    }
+  }
 })();

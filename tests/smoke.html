@@ -1215,6 +1215,8 @@
     head('16. Bulls & Cows');
     var bulls = A.games.filter(function (x) { return x.id === 'bulls'; })[0];
     check(!!bulls && !bulls.online, 'Bulls & Cows is a normal recommended game with an online option');
+    check(!!A.BullsArena && typeof A.BullsArena.inviteLink === 'function' && /[?&]bc=ABCD/.test(A.BullsArena.inviteLink('ABCD')), 'A lobby invite link carries the room code');
+    check(A.BullsArena.inviteCodeFromURL('https://x/?bc=wxyz') === 'WXYZ' && A.BullsArena.inviteCodeFromURL('https://x/') === null, 'Invite codes are parsed and normalised from links');
     A.cur = bulls; bulls.start(); await sleep(40);
     check(!!q('#bc-mode-local') && !!q('#bc-mode-online'), 'Start asks: one phone or online rooms');
     // online lobby renders and validates before any network call
