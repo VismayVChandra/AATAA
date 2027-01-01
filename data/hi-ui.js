@@ -67,10 +67,10 @@
       'Pehle player ko ek secret word milta hai aur wo phone pe use <b>draw karta hai</b>. Agla player <b>sirf drawing</b> dekhta hai aur guess likhta hai.',
       'Phone pass hota rehta hai: agla insaan <b>pichla guess draw karta hai</b>, phir koi <b>us drawing ko guess karta hai</b>. Pichle step se purana kuch kisi ko nahi dikhta.',
       'Aakhir mein dekho ki word step-by-step <b>kaise badla</b>. Jitna door gaya, utna zyada hasi.'] },
-    bulls: { tagline: 'Classic word duel — private rooms, sab ek hi secret word par, har player apne phone se.', rules: [
-      'Room banao aur 4-letter code share karo, ya friend ke room mein code daal ke join karo. 2–8 players, har ek apne phone par.',
-      'Sabko ek hi secret word milta hai. <b>BULL</b> ka matlab sahi letter sahi jagah; <b>COW</b> ka matlab sahi letter galat jagah.',
-      'Sabse pehle word solve karne wala jeetta hai. Agar koi nahi solve karta to best bulls, phir kam guesses, phir total bulls se faisla hota hai — tie par draw.'] }
+    bulls: { tagline: 'Classic word duel — ek phone par pass-and-play ya private online rooms, sab ek hi secret word par.', rules: [
+      'Ek secret word. <b>BULL</b> ka matlab sahi letter sahi jagah; <b>COW</b> ka matlab sahi letter galat jagah. Words mein repeated letters nahi hote.',
+      'Pass-and-play: phone har player ko unki guesses ke liye do. Online Arena: room banao, 4-letter code share karo, aur sab apne-apne phone se khelo.',
+      'Sabse pehle solve karne wala jeetta hai. Agar koi na kare to best bulls, phir kam guesses, phir total bulls se faisla hota hai — tie par draw.'] }
   };
 
   D.hiUI = { exact: {}, rx: [] };

@@ -1211,18 +1211,31 @@
       'Dashboard renders five cards and a 14-day activity chart');
     check(errors.length === 0, 'No script errors in analytics/dashboard screens', errors.join(' | '));
 
-    /* 16. Bulls & Cows online arena lobby (no room/network needed to render) */
-    head('16. Bulls & Cows Arena');
+    /* 16. Bulls & Cows: mode chooser, online lobby guard, local pass-and-play turn */
+    head('16. Bulls & Cows');
     var bulls = A.games.filter(function (x) { return x.id === 'bulls'; })[0];
-    check(!!bulls && bulls.online === true, 'Bulls & Cows is registered as an online arena game');
+    check(!!bulls && !bulls.online, 'Bulls & Cows is a normal recommended game with an online option');
     A.cur = bulls; bulls.start(); await sleep(40);
-    check(!!q('#bc-create') && !!q('#bc-join') && !!q('#bc-name'), 'Arena home offers name, create and join');
+    check(!!q('#bc-mode-local') && !!q('#bc-mode-online'), 'Start asks: one phone or online rooms');
+    // online lobby renders and validates before any network call
+    click('#bc-mode-online'); await sleep(40);
+    check(!!q('#bc-create') && !!q('#bc-join') && !!q('#bc-name'), 'Online mode offers name, create and join');
     click('#bc-create'); await sleep(20);
     check(!!q('#bc-err') && q('#bc-err').hidden === false, 'Create without a name is blocked before any network call');
-    q('#bc-name').value = 'Smoke Tester';
     click('#bc-tab-join'); await sleep(20);
     check(q('#bc-pane-join').hidden === false && q('#bc-pane-create').hidden === true, 'Join tab reveals the room-code field');
-    check(errors.length === 0, 'No script errors in the arena lobby', errors.join(' | '));
+    click('#bc-back'); await sleep(40);
+    check(!!q('#bc-mode-local'), 'Back returns to the mode chooser');
+    // local pass-and-play: setup -> pass gate -> turn -> a scored guess
+    click('#bc-mode-local'); await sleep(40);
+    check(!!q('#bc-local-start'), 'Local mode shows difficulty setup');
+    click('#bc-local-start'); await sleep(40);
+    check(!!q('#bc-pass-ready'), 'Local round starts with a pass-the-phone gate');
+    click('#bc-pass-ready'); await sleep(40);
+    check(!!q('#bc-l-guess'), 'The active player gets a guess input');
+    q('#bc-l-guess').value = 'crane'; click('#bc-l-submit'); await sleep(30);
+    check(A.$$('#bc-l-history .bc-row').length === 1, 'A valid local guess is scored and added to history');
+    check(errors.length === 0, 'No script errors in Bulls & Cows', errors.join(' | '));
     A.cleanup(); A.cur = null;
 
     check(errors.length === 0, 'No script errors anywhere in the run', errors.join(' | '));

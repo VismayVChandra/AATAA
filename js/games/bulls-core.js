@@ -78,9 +78,29 @@
     return s;
   }
 
+  // Small offline dictionary for the single-phone pass-and-play mode.
+  // Every word is an isogram (no repeated letters) and matches its length.
+  var LOCAL_WORDS = {
+    4: ['boat', 'fish', 'bird', 'lion', 'bear', 'wolf', 'duck', 'frog', 'cake', 'lime',
+        'gold', 'pink', 'blue', 'gray', 'king', 'jump', 'quiz', 'mint', 'clay', 'drum',
+        'flag', 'snow', 'star', 'goat', 'hand'],
+    5: ['crane', 'storm', 'light', 'plant', 'brick', 'cloud', 'dream', 'fruit', 'ghost', 'heart',
+        'juice', 'knife', 'lemon', 'music', 'night', 'ocean', 'pearl', 'quick', 'tiger', 'zebra',
+        'world', 'youth', 'amber', 'blaze', 'charm', 'dwarf', 'flame', 'grape', 'honey', 'ivory'],
+    6: ['orange', 'planet', 'silver', 'monkey', 'garden', 'castle', 'dragon', 'flower', 'guitar',
+        'island', 'jungle', 'market', 'number', 'pencil', 'quartz', 'rocket', 'winter', 'zephyr',
+        'bridge', 'candle', 'donkey', 'falcon', 'goblin', 'hunter', 'jacket', 'lizard', 'meadow',
+        'pirate', 'wizard']
+  };
+
+  function pickLocalWord(len) {
+    var list = (LOCAL_WORDS[len] || LOCAL_WORDS[5]).filter(function (w) { return validWord(w, len); });
+    return list[Math.floor(Math.random() * list.length)] || 'crane';
+  }
+
   var api = {
-    DIFF: DIFF, diffFor: diffFor,
-    sanitizeGuess: sanitizeGuess, validWord: validWord,
+    DIFF: DIFF, diffFor: diffFor, LOCAL_WORDS: LOCAL_WORDS,
+    sanitizeGuess: sanitizeGuess, validWord: validWord, pickLocalWord: pickLocalWord,
     scoreGuess: scoreGuess, rankPlayers: rankPlayers, topIsDraw: topIsDraw,
     roomCode: roomCode
   };

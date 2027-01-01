@@ -61,7 +61,6 @@
       '<button class="btn primary big glow" id="start" style="max-width:340px"><span>AATAA shuru!</span><i class="arr" aria-hidden="true">→</i></button>' +
       (saved ? '<button class="btn ghost slim" id="resume" style="max-width:340px">🌙 Resume Game Night · game ' + (saved.d.idx + 1) + ' of ' + saved.plan.length + '</button>' : '') +
       (S.ready ? '<button class="btn ghost slim" id="again" style="max-width:340px">⚡ Same crowd as last time · ' + S.players.length + ' people</button>' : '') +
-      '<button class="bc-entry" id="bc-arena" style="max-width:340px">🐂 <b>Bulls &amp; Cows</b><span>Online Arena · 2–8 phones</span></button>' +
       (S.ready ? A.champBanner() : '') + A.progPill() +
       '<p class="trust"><span>' + A.games.length + ' games</span><i></i><span>No sign-up</span><i></i><span>Works offline</span>' +
       (A.streak() >= 2 ? '<i></i><span class="hot">🔥 ' + A.streak() + '-day streak</span>' : '') + '</p>' +
@@ -74,7 +73,6 @@
         '#lvlpill': function () { A.showCrew(); },
         '#again': function () { A.syncPlayers(); finish(); },
         '#account': function () { if (A.showAccount) A.showAccount(); },
-        '#bc-arena': function () { var g = A.games.filter(function (x) { return x.id === 'bulls'; })[0]; if (g) g.start(); },
         '#install': function () { if (installEvt) { installEvt.prompt(); installEvt = null; var hl = A.$('#homelinks'); if (hl) hl.hidden = true; } }
       },
       { back: null, mode: 'home', title: 'AATAA' }

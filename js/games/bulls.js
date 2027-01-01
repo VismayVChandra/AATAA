@@ -15,15 +15,15 @@
   var pollId = null, tickId = null, lastState = null, endedShown = false;
 
   A.games.push({
-    id: 'bulls', name: 'Bulls & Cows Arena', emoji: '🐂', online: true,
-    tagline: 'The classic word duel — private rooms, live rooms, one secret word, everyone guessing on their own phone.',
-    min: 2, max: 8, mins: [5, 20], tags: ['brainy'], energy: 2,
+    id: 'bulls', name: 'Bulls & Cows', emoji: '🐂',
+    tagline: 'The classic word duel — pass one phone around the room, or open a private online room on separate phones.',
+    min: 2, max: 12, mins: [10, 20], tags: ['brainy'], energy: 2,
     rules: [
-      'Create a room and share its 4-letter code, or join a friend’s room. 2–8 players, each on their own phone.',
-      'Everyone gets the same secret word. A <b>BULL</b> is a right letter in the right place; a <b>COW</b> is a right letter in the wrong place.',
+      'One secret word. A <b>BULL</b> is a right letter in the right place; a <b>COW</b> is a right letter in the wrong place. Words have no repeated letters.',
+      'Pass-and-play: hand the phone to each player for their own guesses. Online Arena: create a room, share the 4-letter code, and everyone plays on their own phone.',
       'Solve it first to win. If nobody does, the best bulls, then fewest guesses, then total bulls decide — ties are a draw.'
     ],
-    start: function () { Arena.home(); }
+    start: function () { Local.chooseMode(); }
   });
 
   /* ---------------- identity storage ---------------- */
@@ -96,7 +96,7 @@
         '<button class="link" id="bc-back">← Back to AATAA</button>' +
       '</div>',
       {
-        '#bc-back': function () { A.showHome(); },
+        '#bc-back': function () { Local.chooseMode(); },
         '#bc-tab-create': function () { A.$('#bc-pane-create').hidden = false; A.$('#bc-pane-join').hidden = true; A.$$('.bc-tabs .atab').forEach(function (b, i) { b.classList.toggle('on', i === 0); }); },
         '#bc-tab-join': function () { A.$('#bc-pane-create').hidden = true; A.$('#bc-pane-join').hidden = false; A.$$('.bc-tabs .atab').forEach(function (b, i) { b.classList.toggle('on', i === 1); }); A.$('#bc-code').focus(); },
         '#bc-emojis .bc-em': function (e, el) { A.$$('.bc-em').forEach(function (x) { x.classList.remove('on'); }); el.classList.add('on'); },
@@ -105,7 +105,7 @@
         '#bc-join': function () { joinRoom(); },
         '#bc-rejoin': function () { if (lastId) enterRoom(lastCode, lastId); }
       },
-      { back: function () { A.showHome(); }, title: 'Bulls & Cows', mode: 'app' }
+      { back: function () { Local.chooseMode(); }, title: 'Bulls & Cows', mode: 'app' }
     );
 
     function chosenEmoji() { var on = A.$('#bc-emojis .bc-em.on'); return on ? on.dataset.e : EMOJIS[0]; }
@@ -416,6 +416,236 @@
       .catch(function (e) { A.toast(e.message); });
   }
 
+  /* =====================================================================
+     SINGLE-PHONE PASS-AND-PLAY (the classic AATAA party flow)
+     One app-chosen secret; each player gets the phone for their own run of
+     guesses. Scoring/ranking mirrors the server rules in bulls-core.
+     ===================================================================== */
+  var Local = {};
+  var L = null;   // active local match
+
+  function localPlayers() {
+    var ps = (A.S && A.S.players) || [];
+    if (ps.length >= 2) return ps;
+    // defensive fallback if started outside the normal flow
+    return [{ name: 'Player 1', emoji: '🦊' }, { name: 'Player 2', emoji: '🐼' }];
+  }
+
+  Local.chooseMode = function () {
+    stopPolling(); L = null;
+    A.render(
+      '<div class="bc-wrap" id="bc-root">' +
+        '<div class="bc-hero"><div class="bc-logo">🐂</div>' +
+          '<p class="eyebrow">Bulls &amp; Cows</p>' +
+          '<h1>How do you want to <span class="grad">play?</span></h1>' +
+          '<p class="mute">One secret word. Bulls = right letter, right spot · Cows = right letter, wrong spot.</p>' +
+        '</div>' +
+        '<button class="btn primary big bc-mode" id="bc-mode-local"><span>📱 Pass &amp; play on this phone</span><small>Everyone around one screen · 2–12 players</small></button>' +
+        '<button class="btn ghost big bc-mode" id="bc-mode-online"><span>🌐 Online rooms</span><small>Create a code · everyone on their own phone</small></button>' +
+        '<button class="link" id="bc-mode-back">← Back to games</button>' +
+      '</div>',
+      {
+        '#bc-mode-local': function () { Local.setup(); },
+        '#bc-mode-online': function () { Arena.home(); },
+        '#bc-mode-back': function () { if (A.showPicks) A.showPicks(); else A.showHome(); }
+      },
+      { back: function () { if (A.showPicks) A.showPicks(); else A.showHome(); }, title: 'Bulls & Cows', mode: 'app' }
+    );
+  };
+
+  Local.setup = function () {
+    var diff = 'medium';
+    A.render(
+      '<div class="bc-wrap" id="bc-root">' +
+        '<div class="bc-hero"><div class="bc-logo sm">📱</div><h1>Pass &amp; play</h1>' +
+          '<p class="mute">The phone goes to each player in turn. Pick the word length:</p></div>' +
+        '<div class="card bc-card">' +
+          '<div class="bc-diffs" id="bc-local-diffs">' +
+            ['easy', 'medium', 'hard'].map(function (d) {
+              var info = C.DIFF[d];
+              return '<button type="button" class="bc-diff' + (d === 'medium' ? ' on' : '') + '" data-d="' + d + '"><b>' + info.label + '</b><small>' + info.len + ' letters · ' + info.max + ' guesses</small></button>';
+            }).join('') +
+          '</div>' +
+          '<p class="bc-local-players" id="bc-local-players"></p>' +
+          '<button class="btn primary big" id="bc-local-start">Start round</button>' +
+          '<button class="link" id="bc-local-back">← Change mode</button>' +
+        '</div>' +
+      '</div>',
+      {
+        '#bc-local-diffs .bc-diff': function (e, el) {
+          diff = el.dataset.d;
+          A.$$('#bc-local-diffs .bc-diff').forEach(function (x) { x.classList.toggle('on', x === el); });
+        },
+        '#bc-local-start': function () { startLocal(diff); },
+        '#bc-local-back': function () { Local.chooseMode(); }
+      },
+      { back: Local.chooseMode, title: 'Pass & play', mode: 'app' }
+    );
+    var ps = localPlayers();
+    var box = A.$('#bc-local-players');
+    if (box) box.innerHTML = ps.map(function (p) {
+      return '<span class="bc-lp"><span>' + esc(p.emoji || '🙂') + '</span>' + esc(p.name) + '</span>';
+    }).join('');
+  };
+
+  function startLocal(diffKey) {
+    var d = C.diffFor(diffKey);
+    var ps = localPlayers();
+    L = {
+      diff: d,
+      secret: C.pickLocalWord(d.len),
+      players: ps.map(function (p) {
+        return { name: p.name, emoji: p.emoji || '🙂', guesses: [], count: 0,
+          bestBulls: 0, bestCows: 0, totalBulls: 0, solved: false, finishMs: null, startedAt: 0 };
+      }),
+      idx: 0
+    };
+    renderPass();
+  }
+
+  function curP() { return L.players[L.idx]; }
+
+  function renderPass() {
+    var p = curP();
+    p.startedAt = Date.now();
+    A.render(
+      '<div class="bc-wrap" id="bc-root"><div class="card bc-pass">' +
+        '<div class="bc-pass-em">' + esc(p.emoji) + '</div>' +
+        '<p class="eyebrow">Pass the phone</p>' +
+        '<h1>' + esc(p.name) + '</h1>' +
+        '<p class="mute">Make sure only ' + esc(p.name.split(' ')[0]) + ' can see the screen, then start their challenge.</p>' +
+        '<button class="btn primary big" id="bc-pass-ready">I’m ' + esc(p.name.split(' ')[0]) + ' — ready</button>' +
+      '</div></div>',
+      { '#bc-pass-ready': renderTurn },
+      { back: Local.chooseMode, title: 'Pass & play', mode: 'app' }
+    );
+  }
+
+  function renderTurn() {
+    var p = curP(), d = L.diff;
+    A.render(
+      '<div class="bc-wrap" id="bc-root"><div id="bc-local-turn">' +
+        '<div class="bc-game-top card">' +
+          '<div class="bc-gt-left"><span class="bc-pem">' + esc(p.emoji) + '</span><b>' + esc(p.name) + '</b>' +
+            '<span class="bc-diff-pill">' + d.label + ' · ' + d.len + '</span></div>' +
+          '<div class="bc-attempts" style="padding:0"><span id="bc-l-attempts"></span></div>' +
+        '</div>' +
+        '<div class="card bc-guess-card">' +
+          '<div class="bc-history" id="bc-l-history"></div>' +
+          '<div class="bc-input-row">' +
+            '<input id="bc-l-guess" class="bc-guess-input" maxlength="' + d.len + '" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + d.len + '-letter word">' +
+            '<button class="btn primary" id="bc-l-submit">Guess</button>' +
+          '</div>' +
+          '<p class="bc-fb" id="bc-l-fb"></p>' +
+          '<button class="btn ghost" id="bc-l-next" hidden></button>' +
+        '</div>' +
+      '</div></div>',
+      {
+        '#bc-l-submit': submitLocalGuess,
+        '#bc-l-next': nextPlayer
+      },
+      { back: Local.chooseMode, title: 'Bulls & Cows', mode: 'app' }
+    );
+    var inp = A.$('#bc-l-guess');
+    inp.addEventListener('input', function () { inp.value = C.sanitizeGuess(inp.value, d.len).toUpperCase(); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') submitLocalGuess(); });
+    paintLocalTurn();
+    setTimeout(function () { var g = A.$('#bc-l-guess'); if (g && !g.disabled) g.focus(); }, 80);
+  }
+
+  function paintLocalTurn() {
+    var p = curP(), d = L.diff;
+    var left = d.max - p.count;
+    var at = A.$('#bc-l-attempts');
+    if (at) at.innerHTML = 'Guesses left: <b>' + Math.max(0, left) + '</b> / ' + d.max;
+    var h = A.$('#bc-l-history');
+    if (h) {
+      h.innerHTML = p.guesses.length ? p.guesses.slice().reverse().map(function (g) {
+        var letters = g.guess.split('').map(function (ch) { return '<span class="bc-lt">' + esc(ch.toUpperCase()) + '</span>'; }).join('');
+        return '<div class="bc-row"><div class="bc-word">' + letters + '</div>' +
+          '<div class="bc-score"><b class="b">🐂 ' + g.bulls + '</b><b class="c">🐄 ' + g.cows + '</b></div></div>';
+      }).join('') : '<p class="bc-empty">No guesses yet. Bulls = right spot, Cows = wrong spot.</p>';
+    }
+    var inp = A.$('#bc-l-guess'), btn = A.$('#bc-l-submit'), next = A.$('#bc-l-next');
+    var done = p.solved || p.count >= d.max;
+    if (inp) inp.disabled = done;
+    if (btn) btn.disabled = done;
+    if (next) {
+      next.hidden = !done;
+      var last = L.idx >= L.players.length - 1;
+      next.textContent = p.solved ? (last ? 'See results 🏆' : 'Next player →') : (last ? 'See results' : 'Next player →');
+      next.className = 'btn primary big';
+    }
+    var fb = A.$('#bc-l-fb');
+    if (fb && p.solved) { fb.className = 'bc-fb show'; fb.innerHTML = '🎉 ' + esc(p.name) + ' solved it in ' + p.count + ' guess' + (p.count === 1 ? '' : 'es') + '!'; }
+    else if (fb && p.count >= d.max) { fb.className = 'bc-fb'; fb.textContent = 'Out of guesses.'; }
+  }
+
+  function submitLocalGuess() {
+    var p = curP(), d = L.diff;
+    var inp = A.$('#bc-l-guess');
+    var word = (inp.value || '').trim().toLowerCase();
+    if (!C.validWord(word, d.len)) { A.toast('Use a ' + d.len + '-letter word with no repeated letters'); inp.focus(); return; }
+    if (p.guesses.some(function (g) { return g.guess === word; })) { A.toast('Already tried that word'); return; }
+    var r = C.scoreGuess(L.secret, word);
+    p.guesses.push({ guess: word, bulls: r.bulls, cows: r.cows });
+    p.count++;
+    p.bestBulls = Math.max(p.bestBulls, r.bulls);
+    p.bestCows = Math.max(p.bestCows, r.cows);
+    p.totalBulls += r.bulls;
+    if (r.bulls === d.len) { p.solved = true; p.finishMs = Date.now() - p.startedAt; }
+    inp.value = '';
+    var fb = A.$('#bc-l-fb');
+    if (fb && !p.solved) { fb.className = 'bc-fb show'; fb.innerHTML = '<b>' + r.bulls + ' 🐂 · ' + r.cows + ' 🐄</b>'; }
+    paintLocalTurn();
+  }
+
+  function nextPlayer() {
+    if (L.idx < L.players.length - 1) { L.idx++; renderPass(); }
+    else renderLocalResults();
+  }
+
+  function renderLocalResults() {
+    var ranked = C.rankPlayers(L.players);
+    var topDraw = C.topIsDraw(ranked);
+    var winner = topDraw ? null : ranked[0];
+    A.render(
+      '<div class="bc-wrap" id="bc-root"><div id="bc-local-result">' +
+        '<div class="card bc-result-hero">' +
+          '<div class="bc-trophy">' + (winner ? '🏆' : '🤝') + '</div>' +
+          '<h1>' + (winner ? esc(winner.name) + ' wins!' : 'It’s a draw!') + '</h1>' +
+          '<p class="mute">The secret word was <span class="bc-secret">' + esc(L.secret.toUpperCase()) + '</span></p>' +
+        '</div>' +
+        '<div class="card bc-card"><div class="bc-ranks">' +
+          ranked.map(function (p, i) {
+            var medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : ('#' + (i + 1));
+            return '<div class="bc-rank' + (i === 0 ? ' first' : '') + '">' +
+              '<span class="bc-rank-pos">' + medal + '</span>' +
+              '<span class="bc-pem">' + esc(p.emoji) + '</span>' +
+              '<span class="bc-rank-name">' + esc(p.name) + '</span>' +
+              '<span class="bc-rank-meta">' +
+                (p.solved ? '✓ ' + mmss(p.finishMs) : p.bestBulls + '🐂 best') +
+                ' · ' + p.count + ' guess' + (p.count === 1 ? '' : 'es') +
+              '</span>' +
+            '</div>';
+          }).join('') +
+        '</div></div>' +
+        '<div class="bc-result-actions">' +
+          '<button class="btn primary big" id="bc-l-again">🔁 Play again</button>' +
+          '<button class="btn ghost" id="bc-l-mode">Change mode</button>' +
+          '<button class="link" id="bc-l-home">Back to games</button>' +
+        '</div>' +
+      '</div></div>',
+      {
+        '#bc-l-again': function () { startLocal(L.diff.key); },
+        '#bc-l-mode': function () { Local.chooseMode(); },
+        '#bc-l-home': function () { if (A.showPicks) A.showPicks(); else A.showHome(); }
+      },
+      { back: Local.chooseMode, title: 'Results', mode: 'app' }
+    );
+  }
+
   // expose for tests / deep links
   A.BullsArena = Arena;
+  A.BullsLocal = Local;
 })();

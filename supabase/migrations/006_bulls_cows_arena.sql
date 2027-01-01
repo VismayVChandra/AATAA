@@ -8,12 +8,29 @@
 -- solely after the round ends.
 
 -- ============ dictionary (server-only, isograms) ============
+-- NOTE: Postgres CHECK constraints cannot contain subqueries, so the
+-- no-repeated-letters rule is enforced by the trigger below (and by the
+-- seed SELECT's WHERE filter).
 create table if not exists public.bc_words (
   id bigserial primary key,
   word text not null unique,
-  constraint bc_word_isogram check (word ~ '^[a-z]+$'
-    and (select count(distinct c) from regexp_split_to_table(word, '') c) = length(word))
+  constraint bc_word_format check (word ~ '^[a-z]{4,6}$')
 );
+
+create or replace function public.bc_word_isogram_check()
+returns trigger
+language plpgsql as $$
+begin
+  if (select count(distinct c) from regexp_split_to_table(NEW.word, '') c) <> length(NEW.word) then
+    raise exception 'bc_words.word must have no repeated letters: %', NEW.word;
+  end if;
+  return NEW;
+end; $$;
+
+drop trigger if exists bc_word_isogram_trg on public.bc_words;
+create trigger bc_word_isogram_trg
+  before insert or update on public.bc_words
+  for each row execute function public.bc_word_isogram_check();
 
 -- Candidate list is deliberately generous; the SELECT filter drops any
 -- accidental repeated-letter word so only valid isograms are stored.
