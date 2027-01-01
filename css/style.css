@@ -647,6 +647,22 @@ button:focus:not(:focus-visible){outline:none}
 .btn.danger{background:linear-gradient(135deg,#ff4d6d,#c81d4e);color:#fff;border:0;font-weight:800}
 #account{display:inline-flex;align-items:center;gap:7px}
 #account [data-acct-icon]{font-size:16px}
+.field .opt{font-weight:600;color:var(--mute);font-size:11.5px;letter-spacing:0;text-transform:none}
+.handlewrap{position:relative;display:flex;align-items:center}
+.handlewrap .at{position:absolute;left:15px;font-weight:800;color:var(--mute);font-size:15px;pointer-events:none}
+.handlewrap input{padding-left:34px;text-transform:none;letter-spacing:.01em}
+.handlestatus{min-height:16px;font-size:12px;font-weight:700;line-height:1.3;margin-top:2px}
+.handlestatus:empty{min-height:0}
+.handlestatus.ok{color:#5fe6a8}
+.handlestatus.bad{color:#ff9aa8}
+.handlestatus.check{color:var(--mute)}
+.handlestatus.unknown{color:#ffce7a}
+.handlechips{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.hchip{border:1px solid var(--line);background:var(--glass);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer;transition:transform .15s var(--spring),border-color .2s,background .2s}
+.hchip:hover{border-color:var(--teal);background:rgba(94,234,212,.1)}
+.hchip:active{transform:scale(.94)}
+.claimhandle{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:24px;border:1.5px solid rgba(255,210,63,.4);background:linear-gradient(135deg,rgba(255,210,63,.1),rgba(255,154,60,.06))}
+.claimhandle .label{margin:0;color:var(--yellow,#ffd23f)}
 
 /* ---------- personal dashboard ---------- */
 .dashwrap{width:100%;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px;text-align:left}

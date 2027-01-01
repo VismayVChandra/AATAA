@@ -1128,6 +1128,25 @@
     click('#tabsignup'); await sleep(40);
     check(!!q('#au-name') && /Create account/.test(q('#authgo').textContent), 'The signup tab adds an optional display name');
     check(errors.length === 0, 'No script errors in the account screens', errors.join(' | '));
+
+    // guided @handle helpers: sanitising, suggestions, availability
+    check(A.auth.username && typeof A.auth.username.sanitize === 'function', 'Username helpers are exposed');
+    check(A.auth.username.sanitize('Vismay V Chandra!') === 'vismay_v_chandra', 'Handles are sanitised to lowercase underscores', A.auth.username.sanitize('Vismay V Chandra!'));
+    check(A.auth.username.sanitize('___A__B___') === 'a_b', 'Repeated and edge underscores collapse');
+    check(A.auth.username.valid('abc') && !A.auth.username.valid('ab') && !A.auth.username.valid('UPPER'), 'Handle format rules');
+    var sug = A.auth.username.suggestions('Vismay');
+    check(sug.length === 3 && sug.every(A.auth.username.valid) && new Set(sug).size === 3, 'Three unique valid handle suggestions', sug.join(','));
+    var realSelectU = A.sb.select;
+    A.sb.select = function (t, q) {
+      if (t === 'profiles' && q.username === 'eq.taken') return Promise.resolve([{ id: 'x' }]);
+      if (t === 'profiles') return Promise.resolve([]);
+      return realSelectU(t, q);
+    };
+    var freeH = await A.auth.username.available('freehandle');
+    var takenH = await A.auth.username.available('taken');
+    check(freeH === true && takenH === false, 'Availability detects free vs taken handles');
+    A.sb.select = realSelectU;
+
     click('#authguest'); await sleep(40);
     check(!!q('.home') && !!q('#account'), 'Continue as guest returns home with the account entry');
 

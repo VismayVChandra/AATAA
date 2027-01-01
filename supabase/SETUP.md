@@ -22,7 +22,9 @@ The project is already wired in `js/stats.js`:
    (live presence heartbeats, users reading their own sessions for the dashboard, server-side achievement checks).
 5. Run [`migrations/004_presence_view_isolation_and_verify_cleanup.sql`](migrations/004_presence_view_isolation_and_verify_cleanup.sql)
    (makes the presence aggregate view return zero rows — not a zeroed row — to non-admins; removes test markers).
-   All migrations are idempotent (`if not exists` / `drop policy if exists`), so re-running is safe.
+6. Run [`migrations/005_username_on_signup.sql`](migrations/005_username_on_signup.sql)
+   (saves the guided @handle from signup metadata atomically, with a safe fallback if a handle races).
+   All migrations are idempotent (`if not exists` / `create or replace`), so re-running is safe.
 
 > **Privileges note:** this Supabase project does not auto-grant new public tables to the `anon`/`authenticated`
 > roles. The migrations therefore grant table privileges explicitly; RLS policies still restrict which rows
