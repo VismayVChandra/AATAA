@@ -116,7 +116,7 @@
 
   // wires the @handle input + status line + suggestion chips used in signup and "claim username"
   function wireHandleField(input, statusEl, chipsEl, getSource, exceptId, onCommitted) {
-    var state = { value: input.value || '', available: null, checking: false, touched: false, seq: 0 };
+    var state = { value: input.value || '', available: null, checking: false, touched: false, seq: 0, autoSeq: 0 };
     function setStatus(kind, msg) {
       if (!statusEl) return;
       statusEl.className = 'handlestatus' + (kind ? ' ' + kind : '');
@@ -160,11 +160,29 @@
     if (input.value) check();
     return {
       state: state,
-      // signup auto-fill follows the name/email until the user edits the handle
+      // signup/claim auto-fill follows the name/email until the user edits the
+      // handle; it walks the suggestions and lands on one that is actually free,
+      // so most people never type or fix a handle at all
       autoFill: function (base) {
         if (state.touched) return;
+        var run = ++state.autoSeq;
         var list = suggestHandles(base);
-        input.value = list[0]; renderChips(list); check();
+        renderChips(list);
+        (function pick(i) {
+          if (state.touched || run !== state.autoSeq) return;
+          if (i >= list.length) { input.value = list[0]; check(); return; }
+          handleAvailable(list[i], typeof exceptId === 'function' ? exceptId() : exceptId).then(function (free) {
+            if (state.touched || run !== state.autoSeq) return;
+            if (free === true) {
+              input.value = list[i]; state.value = list[i]; state.available = true;
+              setStatus('ok', '✓ @' + list[i] + ' is available');
+            } else if (free === false) {
+              pick(i + 1);
+            } else {
+              input.value = list[0]; check();   // offline: normal check shows the unknown state
+            }
+          });
+        })(0);
       },
       ensure: function () {
         var h = sanitizeHandle(input.value.replace(/^@+/, ''));
@@ -233,7 +251,13 @@
       handleCtl = wireHandleField(A.$('#au-user'), A.$('#au-user-status'), A.$('#au-chips'),
         function () { return ((nameEl.value || '').trim() || (emailEl.value || '').split('@')[0]); }, null);
       A.$('#au-chips').innerHTML = '';   // wait until we have a name/email to suggest from
-      function autoFromSource() { handleCtl.autoFill(((nameEl.value || '').trim() || (emailEl.value || '').split('@')[0])); }
+      var autoTimer = null;
+      function autoFromSource() {
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(function () {
+          handleCtl.autoFill(((nameEl.value || '').trim() || (emailEl.value || '').split('@')[0]));
+        }, 350);
+      }
       nameEl.addEventListener('input', autoFromSource);
       emailEl.addEventListener('input', function () { if (!(nameEl.value || '').trim()) autoFromSource(); });
     }
@@ -317,7 +341,7 @@
             return '<button type="button" class="avopt' + (e === chosen ? ' on' : '') + '" data-emoji="' + e + '">' + e + '</button>';
           }).join('') + '</div>' +
           '<label class="field"><span>Display name</span><input id="pf-name" type="text" maxlength="40" value="' + A.esc(p.display_name || '') + '"></label>' +
-          '<label class="field"><span>Username</span><div class="handlewrap"><span class="at">@</span><input id="pf-user" type="text" maxlength="20" autocapitalize="none" spellcheck="false" value="' + A.esc(p.username || '') + '" placeholder="lowercase, numbers, _"></div><div class="handlestatus" id="pf-user-status" role="status"></div></label>' +
+          (p.username ? '<label class="field"><span>Username</span><div class="handlewrap"><span class="at">@</span><input id="pf-user" type="text" maxlength="20" autocapitalize="none" spellcheck="false" value="' + A.esc(p.username || '') + '" placeholder="lowercase, numbers, _"></div><div class="handlestatus" id="pf-user-status" role="status"></div></label>' : '') +
           '<label class="field"><span>Bio</span><textarea id="pf-bio" maxlength="200" rows="2" placeholder="A line for the crew">' + A.esc(p.bio || '') + '</textarea></label>' +
           '<p class="autherr" id="pferr" role="alert" hidden></p>' +
           '<button class="btn primary" type="submit" id="pfsave">Save profile</button>' +
@@ -385,7 +409,8 @@
       ev.preventDefault();
       errEl.hidden = true;
       var name = (A.$('#pf-name').value || '').trim();
-      var uname = sanitizeHandle((A.$('#pf-user').value || '').replace(/^@+/, ''));
+      var pfUserEl = A.$('#pf-user');
+      var uname = pfUserEl ? sanitizeHandle((pfUserEl.value || '').replace(/^@+/, '')) : (p.username || '');
       var bio = (A.$('#pf-bio').value || '').trim();
       if (!name) { errEl.textContent = 'Display name cannot be empty.'; errEl.hidden = false; return; }
       if (uname && !handleValid(uname)) { errEl.textContent = 'Username: 3–20 lowercase letters, numbers or _'; errEl.hidden = false; return; }
@@ -411,8 +436,10 @@
     // one-tap username claim for accounts created without a handle
     var claimForm = A.$('#claimform');
     if (claimForm) {
+      var claimSource = (p.display_name || '') + ' ' + ((u.email || '').split('@')[0]);
       var claimCtl = wireHandleField(A.$('#claim-user'), A.$('#claim-status'), A.$('#claim-chips'),
-        function () { return (p.display_name || '') + ' ' + ((u.email || '').split('@')[0]); }, null);
+        function () { return claimSource; }, null);
+      claimCtl.autoFill(claimSource);   // pre-pick a free @handle: one tap to claim
       claimForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
         var btn = A.$('#claimgo');
