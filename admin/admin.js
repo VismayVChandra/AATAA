@@ -19,6 +19,14 @@
   var eventsRows = [];
 
   function show(view) { loginView.hidden = view !== 'login'; deniedView.hidden = view !== 'denied'; dashView.hidden = view !== 'dash'; }
+  function showDenied(detail) {
+    var s = sb.session();
+    var em = $('#deniedemail');
+    if (em) em.textContent = s && s.user && s.user.email ? ('Signed in as ' + s.user.email) : '';
+    var derr = $('#deniederr');
+    if (derr) { if (detail) { derr.textContent = detail; derr.hidden = false; } else derr.hidden = true; }
+    show('denied');
+  }
 
   $('#loginform').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -28,13 +36,20 @@
       return sb.rpc('is_admin');
     }).then(function (isAdmin) {
       if (isAdmin === true) { $('#adminemail').textContent = sb.session().user.email; show('dash'); loadAll(); }
-      else { show('denied'); }
+      else { showDenied(); }
     }).catch(function (er) {
       err.textContent = /invalid login/i.test(er.message) ? 'Incorrect email or password.' : (er.message || 'Sign in failed');
       err.hidden = false;
     }).then(function () { btn.disabled = false; btn.textContent = 'Sign in'; });
   });
   $('#deniedlogout').addEventListener('click', function () { sb.auth.logout().then(function () { show('login'); }); });
+  var switchBtn = $('#deniedswitch');
+  if (switchBtn) switchBtn.addEventListener('click', function () {
+    sb.auth.logout().then(function () {
+      show('login');
+      var em = $('#em'); if (em) { em.value = 'vismay527@gmail.com'; setTimeout(function () { $('#pw').focus(); }, 50); }
+    });
+  });
   $('#logout').addEventListener('click', function () { sb.auth.logout().then(function () { show('login'); }); });
   $('#refresh').addEventListener('click', loadAll);
   $('#range').addEventListener('change', loadEvents);
@@ -46,8 +61,8 @@
       if (!s) return show('login');
       $('#adminemail').textContent = s.user.email || '';
       return sb.rpc('is_admin').then(function (ok) {
-        if (ok === true) { show('dash'); loadAll(); } else show('denied');
-      }).catch(function () { show('denied'); });
+        if (ok === true) { show('dash'); loadAll(); } else showDenied();
+      }).catch(function (e) { showDenied('Could not verify admin access: ' + ((e && e.message) || 'network error')); });
     });
   }
 
@@ -137,7 +152,9 @@
       var visitors = {}, days = {}, sessions = {};
       var dau = {}, wau = {}, mau = {};
       rows.forEach(function (r) {
-        var v = r.user_id || r.anon_id || r.session_id;
+        // one browser = one visitor even across login: anon_id is stable and
+        // present on every event; user_id only links the signed-in identity
+        var v = r.anon_id || r.user_id || r.session_id;
         var day = String(r.occurred_at).slice(0, 10);
         visitors[v] = 1; sessions[r.session_id] = 1;
         days[v] = days[v] || {}; days[v][day] = 1;
