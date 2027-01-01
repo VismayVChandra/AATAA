@@ -255,8 +255,11 @@
       if (!validEmail(email)) return fail('Enter a valid email address.');
       if (pass.length < 6) return fail('Use at least 6 characters for the password.');
       setBusy(true);
-      // make sure the @handle is valid/free before creating the account
-      var handleStep = (!isLogin && handleCtl) ? handleCtl.ensure() : Promise.resolve({ ok: true, handle: null });
+      // A handle is recommended, never forced: if left blank the account is
+      // created without one and the account screen prompts to claim it later.
+      // If they typed one, make sure it is valid/free before creating the account.
+      var wantsHandle = !isLogin && handleCtl && (A.$('#au-user').value || '').trim();
+      var handleStep = wantsHandle ? handleCtl.ensure() : Promise.resolve({ ok: true, handle: null });
       handleStep.then(function (hr) {
         if (hr && hr.ok === false) {
           setBusy(false);
