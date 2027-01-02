@@ -600,9 +600,11 @@ button:focus:not(:focus-visible){outline:none}
   background:radial-gradient(circle,rgba(255,77,141,.22),rgba(168,85,247,.12) 45%,transparent 70%);
   filter:blur(6px);z-index:-1;animation:orbitHalo 2.6s ease-in-out infinite alternate}
 @keyframes orbitHalo{from{opacity:.55;transform:scale(.96)}to{opacity:1;transform:scale(1.05)}}
-.orbit .ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 40%,var(--pink) 70%,var(--orange) 90%,var(--yellow));
+.orbit .ring{position:absolute;inset:0;width:100%;height:100%;margin:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 40%,var(--pink) 70%,var(--orange) 90%,var(--yellow));
+  box-shadow:none;
   -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));
   animation:spin 1.1s linear infinite;filter:drop-shadow(0 0 14px rgba(255,77,141,.6))}
+.orbit .ring::before{display:none}
 .orbit .core{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:46px;background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 18px 44px -14px var(--pink)}
 .orbit .core span{display:block;animation:corepop .5s var(--spring) both}
 @keyframes spin{to{transform:rotate(360deg)}}
